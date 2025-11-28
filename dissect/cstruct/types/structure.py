@@ -47,11 +47,35 @@ class StructureMetaType(MetaType):
     __updating__ = False
     __compiled__ = False
 
-    def __new__(metacls, name: str, bases: tuple[type, ...], classdict: dict[str, Any]) -> MetaType:
-        if (fields := classdict.pop("fields", None)) is not None:
-            metacls._update_fields(metacls, fields, align=classdict.get("__align__", False), classdict=classdict)
+    def __new__(metacls, name: str, bases: tuple[type, ...], classdict: dict[
+        str, Any]) ->MetaType:
+        """Create a new structure type class."""
+        # Initialize default structure attributes
+        classdict.setdefault("fields", {})
+        classdict.setdefault("lookup", {})
+        classdict.setdefault("__fields__", [])
+        classdict.setdefault("__align__", False)
+        classdict.setdefault("__anonymous__", False)
+        classdict.setdefault("__compiled__", False)
 
-        return super().__new__(metacls, name, bases, classdict)
+        # Create the class
+        cls = super().__new__(metacls, name, bases, classdict)
+
+        # Skip field processing for the base Structure class
+        if name == "Structure":
+            return cls
+
+        # Process any fields defined in the classdict
+        fields = []
+        for k, v in classdict.items():
+            if isinstance(v, Field):
+                fields.append(v)
+
+        if fields:
+            # Update the class with the processed fields
+            cls._update_fields(fields, cls.__align__, classdict)
+
+        return cls
 
     def __call__(cls, *args, **kwargs) -> Structure:
         if (
