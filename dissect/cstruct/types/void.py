@@ -12,9 +12,9 @@ class Void(BaseType):
         return False
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Void:
-        return cls.__new__(cls)
-
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Void:
+        """TODO: Implement this function"""
+        return cls()
     @classmethod
     def _write(cls, stream: BinaryIO, data: Void) -> int:
         return 0
