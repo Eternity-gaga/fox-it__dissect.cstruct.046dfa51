@@ -35,16 +35,29 @@ class LEB128(int, BaseType):
         return cls.__new__(cls, result)
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> LEB128:
-        result = []
-
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->LEB128:
+        """TODO: Implement this function"""
+        result = 0
+        shift = 0
         while True:
-            if (value := cls._read(stream, context)) == 0:
+            b = stream.read(1)
+            if b == b"":
+                raise EOFError("EOF reached, while final LEB128 byte was not yet read")
+        
+            b = ord(b)
+            if b == 0:
+                break
+            
+            result |= (b & 0x7F) << shift
+            shift += 7
+            if (b & 0x80) == 0:
                 break
 
-            result.append(value)
+        if cls.signed:
+            if b & 0x40 != 0:
+                result |= ~0 << shift
 
-        return result
+        return cls.__new__(cls, result)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: int) -> int:
