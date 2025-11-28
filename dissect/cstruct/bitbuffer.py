@@ -59,11 +59,18 @@ class BitBuffer:
         if self._remaining == 0:
             self.flush()
 
-    def flush(self) -> None:
-        self._type._write(self.stream, self._buffer)
-        self._type = None
-        self._remaining = 0
-        self._buffer = 0
+    def flush(self) ->None:
+        """TODO: Implement this function"""
+        if self._type is None or self._remaining == self._type.size * 8:
+            return
+
+        if self.endian == "<":
+            data = self._buffer.to_bytes(self._type.size, "little")
+        else:
+            data = self._buffer.to_bytes(self._type.size, "big")
+
+        self._type._write(self.stream, data)
+        self.reset()
 
     def reset(self) -> None:
         self._type = None
