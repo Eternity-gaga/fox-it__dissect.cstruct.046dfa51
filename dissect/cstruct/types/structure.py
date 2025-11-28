@@ -506,8 +506,15 @@ class Union(Structure, metaclass=UnionMetaType):
 
     _buf: bytes
 
-    def __eq__(self, other: Any) -> bool:
-        return self.__class__ is other.__class__ and bytes(self) == bytes(other)
+    def __eq__(self, other: Any) ->bool:
+        """TODO: Implement this function"""
+        if not isinstance(other, self.__class__):
+            return False
+    
+        for field in self.__class__.__fields__:
+            if getattr(self, field.name) != getattr(other, field.name):
+                return False
+        return True
 
     def __setattr__(self, attr: str, value: Any) -> None:
         if self.__class__.dynamic:
