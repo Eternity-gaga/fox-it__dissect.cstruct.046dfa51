@@ -32,7 +32,8 @@ class Pointer(int, BaseType):
     def __getattr__(self, attr: str) -> Any:
         return getattr(self.dereference(), attr)
 
-    def __add__(self, other: int) -> Pointer:
+    def __add__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__add__(self, other), self._stream, self._context)
 
     def __sub__(self, other: int) -> Pointer:
