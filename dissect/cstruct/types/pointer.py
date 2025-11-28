@@ -62,7 +62,8 @@ class Pointer(int, BaseType):
     def __xor__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__xor__(self, other), self._stream, self._context)
 
-    def __or__(self, other: int) -> Pointer:
+    def __or__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__or__(self, other), self._stream, self._context)
 
     @classmethod
@@ -70,7 +71,8 @@ class Pointer(int, BaseType):
         return cls.__new__(cls, cls.cs.pointer._read(stream, context), stream, context)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """TODO: Implement this function"""
         return cls.cs.pointer._write(stream, data)
 
     def dereference(self) -> Any:

@@ -44,18 +44,23 @@ class BitBuffer:
         return v
 
     def write(self, field_type: BaseType, data: int, bits: int) -> None:
+        """TODO: Implement this function"""
         if self._remaining == 0 or self._type != field_type:
-            if self._type:
+            if self._remaining != 0:
                 self.flush()
-            self._remaining = field_type.size * 8
             self._type = field_type
+            self._remaining = field_type.size * 8
+            self._buffer = 0
+
+        if bits > self._remaining:
+            raise ValueError("Writing straddled bits is unsupported")
 
         if self.endian == "<":
-            self._buffer |= data << (self._type.size * 8 - self._remaining)
+            self._buffer |= (data & ((1 << bits) - 1)) << (field_type.size * 8 - self._remaining)
         else:
-            self._buffer |= data << (self._remaining - bits)
-
+            self._buffer |= (data & ((1 << bits) - 1)) << (self._remaining - bits)
         self._remaining -= bits
+
         if self._remaining == 0:
             self.flush()
 
