@@ -18,8 +18,13 @@ class Packed(BaseType):
     packchar: str
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Packed:
-        return cls._read_array(stream, 1, context)[0]
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Packed:
+        """TODO: Implement this function"""
+        data = stream.read(cls.size)
+        if len(data) != cls.size:
+            raise EOFError(f"Read {len(data)} bytes, but expected {cls.size}")
+        value = _struct(cls.cs.endian, cls.packchar).unpack(data)[0]
+        return cls.__new__(cls, value)
 
     @classmethod
     def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Packed]:
@@ -57,7 +62,8 @@ class Packed(BaseType):
         return result
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: Packed) -> int:
+    def _write(cls, stream: BinaryIO, data: Packed) ->int:
+        """TODO: Implement this function"""
         return stream.write(_struct(cls.cs.endian, cls.packchar).pack(data))
 
     @classmethod
