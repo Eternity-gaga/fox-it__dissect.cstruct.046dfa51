@@ -59,9 +59,12 @@ class EnumMetaType(EnumMeta, MetaType):
 
     if not PY_312:
         # Backport __contains__ from CPython 3.12
-        def __contains__(cls, value: Any) -> bool:
+        def __contains__(cls, value: Any) ->bool:
+            """TODO: Implement this function"""
             if isinstance(value, cls):
                 return True
+            if not isinstance(value, int):
+                return False
             return value in cls._value2member_map_
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
@@ -85,20 +88,16 @@ class EnumMetaType(EnumMeta, MetaType):
         return cls._write_array(stream, data + [cls.type()])
 
 
-def _fix_alias_members(cls: type[Enum]) -> None:
-    # Emulate aenum NoAlias behaviour
-    # https://github.com/ethanfurman/aenum/blob/master/aenum/doc/aenum.rst
-    if len(cls._member_names_) == len(cls._member_map_):
-        return
-
-    for name, member in cls._member_map_.items():
-        if name != member.name:
+def _fix_alias_members(cls: type[Enum]) ->None:
+    """Fix alias members in an Enum class to make them unique members instead of aliases."""
+    for name, member in list(cls._member_map_.items()):
+        if member.name != name:
+            # This is an alias, create a new unique member
             new_member = int.__new__(cls, member.value)
             new_member._name_ = name
             new_member._value_ = member.value
-
-            type.__setattr__(cls, name, new_member)
-            cls._member_names_.append(name)
+            cls._member_map_[name] = new_member
+            cls._value2member_map_[member.value] = new_member
             cls._member_map_[name] = new_member
             cls._value2member_map_[member.value] = new_member
 
