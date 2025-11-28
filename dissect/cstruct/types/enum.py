@@ -85,20 +85,16 @@ class EnumMetaType(EnumMeta, MetaType):
         return cls._write_array(stream, data + [cls.type()])
 
 
-def _fix_alias_members(cls: type[Enum]) -> None:
-    # Emulate aenum NoAlias behaviour
-    # https://github.com/ethanfurman/aenum/blob/master/aenum/doc/aenum.rst
-    if len(cls._member_names_) == len(cls._member_map_):
-        return
-
-    for name, member in cls._member_map_.items():
-        if name != member.name:
+def _fix_alias_members(cls: type[Enum]) ->None:
+    """Fix alias members in an Enum class to make them unique members instead of aliases."""
+    for name, member in list(cls._member_map_.items()):
+        if member.name != name:
+            # This is an alias, create a new unique member
             new_member = int.__new__(cls, member.value)
             new_member._name_ = name
             new_member._value_ = member.value
-
-            type.__setattr__(cls, name, new_member)
-            cls._member_names_.append(name)
+            cls._member_map_[name] = new_member
+            cls._value2member_map_[member.value] = new_member
             cls._member_map_[name] = new_member
             cls._value2member_map_[member.value] = new_member
 
@@ -171,8 +167,9 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
         if isinstance(other, Enum):
             other = other.value
 
-        return self.value == other
-
+    def __ne__(self, value: int | Enum) -> bool:
+        """TODO: Implement this function"""
+        return not self.__eq__(value)
     def __ne__(self, value: int | Enum) -> bool:
         return not self.__eq__(value)
 
