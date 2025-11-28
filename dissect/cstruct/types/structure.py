@@ -373,7 +373,8 @@ class Structure(BaseType, metaclass=StructureMetaType):
     def __len__(self) -> int:
         return len(self.dumps())
 
-    def __bytes__(self) -> bytes:
+    def __bytes__(self) ->bytes:
+        """Return the binary representation of the structure."""
         return self.dumps()
 
     def __getitem__(self, item: str) -> Any:
