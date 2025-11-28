@@ -42,18 +42,13 @@ class Wchar(str, BaseType):
         return cls._read_array(stream, 1, context)
 
     @classmethod
-    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> Wchar:
-        if count == 0:
-            return type.__call__(cls, "")
-
-        if count != EOF:
-            count *= 2
-
-        data = stream.read(-1 if count == EOF else count)
-        if count != EOF and len(data) != count:
-            raise EOFError(f"Read {len(data)} bytes, but expected {count}")
-
-        return type.__call__(cls, data.decode(cls.__encoding_map__[cls.cs.endian]))
+    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any]=None
+        ) ->Wchar:
+        """TODO: Implement this function"""
+        buf = stream.read(count * 2)
+        if len(buf) != count * 2:
+            raise EOFError(f"Read {len(buf)} bytes, but expected {count * 2}")
+        return type.__call__(cls, buf.decode(cls.__encoding_map__[cls.cs.endian]))
 
     @classmethod
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Wchar:
