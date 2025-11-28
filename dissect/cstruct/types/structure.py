@@ -71,74 +71,41 @@ class StructureMetaType(MetaType):
 
         return super().__call__(*args, **kwargs)
 
-    def _update_fields(cls, fields: list[Field], align: bool = False, classdict: dict[str, Any] | None = None) -> None:
-        classdict = classdict or {}
-
-        lookup = {}
-        raw_lookup = {}
-        init_names = []
-        field_names = []
+    def _update_fields(cls, fields: list[Field], align: bool=False, classdict:
+        (dict[str, Any] | None)=None) ->None:
+        """Update structure fields and related metadata."""
+        cls.__fields__ = fields
+        size, alignment = cls._calculate_size_and_offsets(fields, align)
+    
+        # Create fields and lookup dictionaries
+        fields_dict = {}
+        lookup_dict = {}
+    
         for field in fields:
-            if field.name in lookup and field.name != "_":
-                raise ValueError(f"Duplicate field name: {field.name}")
-
+            if field.name:
+                fields_dict[field.name] = field
+                lookup_dict[field.name] = field
+        
+            # Handle anonymous structures by "folding" their fields
             if isinstance(field.type, StructureMetaType) and field.type.__anonymous__:
-                for anon_field in field.type.fields.values():
-                    attr = f"{field.name}.{anon_field.name}"
-                    classdict[anon_field.name] = property(attrgetter(attr), attrsetter(attr))
-
-                lookup.update(field.type.fields)
-            else:
-                lookup[field.name] = field
-
-            raw_lookup[field.name] = field
-
-        num_fields = len(lookup)
-        field_names = lookup.keys()
-        init_names = raw_lookup.keys()
-        classdict["fields"] = lookup
-        classdict["lookup"] = raw_lookup
-        classdict["__fields__"] = fields
-        classdict["__bool__"] = _patch_attributes(_make__bool__(num_fields), field_names, 1)
-
-        if issubclass(cls, UnionMetaType) or isinstance(cls, UnionMetaType):
-            classdict["__init__"] = _patch_setattr_args_and_attributes(
-                _make_setattr__init__(len(init_names)), init_names
-            )
-            # Not a great way to do this but it works for now
-            classdict["__eq__"] = Union.__eq__
-        else:
-            classdict["__init__"] = _patch_args_and_attributes(_make__init__(len(init_names)), init_names)
-            classdict["__eq__"] = _patch_attributes(_make__eq__(num_fields), field_names, 1)
-
-        classdict["__hash__"] = _patch_attributes(_make__hash__(num_fields), field_names, 1)
-
-        # If we're calling this as a class method or a function on the metaclass
-        if issubclass(cls, type):
-            size, alignment = cls._calculate_size_and_offsets(cls, fields, align)
-        else:
-            size, alignment = cls._calculate_size_and_offsets(fields, align)
-
-        if cls.__compiled__:
-            # If the previous class was compiled try to compile this too
-            from dissect.cstruct import compiler
-
-            try:
-                classdict["_read"] = compiler.Compiler(cls.cs).compile_read(fields, cls.__name__, align=cls.__align__)
-                classdict["__compiled__"] = True
-            except Exception:
-                # Revert _read to the slower loop based method
-                classdict["_read"] = classmethod(StructureMetaType._read)
-                classdict["__compiled__"] = False
-
-        # TODO: compile _write
-        # TODO: generate cached_property for lazy reading
-
-        classdict["size"] = size
-        classdict["alignment"] = alignment
-        classdict["dynamic"] = size is None
-
-        return classdict
+                for subfield in field.type.__fields__:
+                    if subfield.name:
+                        fields_dict[subfield.name] = subfield
+    
+        cls.fields = fields_dict
+        cls.lookup = lookup_dict
+        cls.size = size
+        cls.alignment = alignment
+    
+        # Update class dictionary if provided
+        if classdict is not None:
+            classdict.update({
+                '__fields__': fields,
+                'fields': fields_dict,
+                'lookup': lookup_dict,
+                'size': size,
+                'alignment': alignment,
+            })
 
     def _calculate_size_and_offsets(cls, fields: list[Field], align: bool = False) -> tuple[int | None, int]:
         """Iterate all fields in this structure to calculate the field offsets and total structure size.
