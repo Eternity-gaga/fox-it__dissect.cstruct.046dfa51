@@ -85,20 +85,16 @@ class EnumMetaType(EnumMeta, MetaType):
         return cls._write_array(stream, data + [cls.type()])
 
 
-def _fix_alias_members(cls: type[Enum]) -> None:
-    # Emulate aenum NoAlias behaviour
-    # https://github.com/ethanfurman/aenum/blob/master/aenum/doc/aenum.rst
-    if len(cls._member_names_) == len(cls._member_map_):
-        return
-
-    for name, member in cls._member_map_.items():
-        if name != member.name:
+def _fix_alias_members(cls: type[Enum]) ->None:
+    """Fix alias members in an Enum class to make them unique members instead of aliases."""
+    for name, member in list(cls._member_map_.items()):
+        if member.name != name:
+            # This is an alias, create a new unique member
             new_member = int.__new__(cls, member.value)
             new_member._name_ = name
             new_member._value_ = member.value
-
-            type.__setattr__(cls, name, new_member)
-            cls._member_names_.append(name)
+            cls._member_map_[name] = new_member
+            cls._value2member_map_[member.value] = new_member
             cls._member_map_[name] = new_member
             cls._value2member_map_[member.value] = new_member
 
@@ -156,10 +152,11 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
                 if name:
                     name += "."
                 name += self._name_
-            return f"<{name}: {self._value_!r}>"
-
-        def __str__(self) -> str:
+        def __str__(self) ->str:
+            """TODO: Implement this function"""
             base = f"{self.__class__.__name__}." if self.__class__.__name__ else ""
+            value = self._name_ if self._name_ is not None else str(self._value_)
+            return f"{base}{value}"
             value = self._name_ if self._name_ is not None else str(self._value_)
             return f"{base}{value}"
 
