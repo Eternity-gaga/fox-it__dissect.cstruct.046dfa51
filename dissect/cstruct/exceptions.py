@@ -6,7 +6,7 @@ class ParserError(Error):
     pass
 
 
-class ResolveError(Error):
+class ResolveError(Exception):
     pass
 
 
