@@ -9,6 +9,7 @@ class Void(BaseType):
     """Void type."""
 
     def __bool__(self) -> bool:
+        """TODO: Implement this function"""
         return False
 
     @classmethod
