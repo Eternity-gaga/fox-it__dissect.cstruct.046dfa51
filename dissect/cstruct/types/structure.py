@@ -592,10 +592,47 @@ def attrsetter(path: str) -> Callable[[Any], Any]:
 def _codegen(func: FunctionType) -> FunctionType:
     # Inspired by https://github.com/dabeaz/dataklasses
     @lru_cache
-    def make_func_code(num_fields: int) -> FunctionType:
-        names = [f"_{n}" for n in range(num_fields)]
-        exec(func(names), {}, d := {})
-        return d.popitem()[1]
+    def make_func_code(num_fields: int) ->FunctionType:
+        """Generate a function code object for a method with the given number of fields."""
+        # Create the argument names (self, field1, field2, ...)
+        arg_names = ["self"] + [f"field{i}" for i in range(1, num_fields + 1)]
+    
+        # Create the bytecode instructions
+        # This is a minimal implementation that just returns None
+        code = bytes([
+            0x64, 0x00, 0x00,  # LOAD_CONST 0 (None)
+            0x53,              # RETURN_VALUE
+        ])
+    
+        # Create code object
+        code_obj = types.CodeType(
+            len(arg_names),      # argcount
+            0,                   # posonlyargcount
+            0,                   # kwonlyargcount
+            len(arg_names),      # nlocals
+            1,                   # stacksize
+            0,                   # flags
+            code,                # codestring
+            (),                  # constants (None)
+            tuple(arg_names),    # varnames
+            '',                  # filename
+            'make_func_code',    # name
+            1,                   # firstlineno
+            b'',                 # lnotab
+            (),                  # freevars
+            (),                  # cellvars
+        )
+    
+        # Create function object
+        func = types.FunctionType(
+            code_obj,
+            globals(),
+            'make_func_code',
+            None,
+            (),
+        )
+    
+        return func
 
     return make_func_code
 
