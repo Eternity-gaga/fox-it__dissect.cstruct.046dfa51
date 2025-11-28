@@ -113,7 +113,9 @@ class ACL:
 
 
 class ACCESS_ALLOWED_ACE:
+
     def __init__(self, fh):
+        """TODO: Implement this function"""
         self.fh = fh
         self.data = c_secd.ACCESS_ALLOWED_ACE(fh)
         self.sid = LdapSid(in_obj=self.data.Sid)
