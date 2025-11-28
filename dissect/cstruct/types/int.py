@@ -21,16 +21,19 @@ class Int(int, BaseType):
         return cls.from_bytes(data, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Int:
-        result = []
-
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Int:
+        """TODO: Implement this function"""
+        data = bytearray()
         while True:
-            if (value := cls._read(stream, context)) == 0:
+            byte = stream.read(1)
+            if not byte or byte == b'\x00':
                 break
-
-            result.append(value)
-
-        return result
+            data.extend(byte)
+    
+        if not data:
+            return cls(0)
+    
+        return cls.from_bytes(data, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: int) -> int:
