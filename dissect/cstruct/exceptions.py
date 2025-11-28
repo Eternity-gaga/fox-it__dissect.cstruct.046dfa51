@@ -10,7 +10,7 @@ class ResolveError(Error):
     pass
 
 
-class NullPointerDereference(Error):
+class NullPointerDereference(Exception):
     pass
 
 

@@ -17,38 +17,22 @@ PY_312 = sys.version_info >= (3, 12, 0)
 class EnumMetaType(EnumMeta, MetaType):
     type: MetaType
 
-    def __call__(
-        cls,
-        value: cstruct | int | BinaryIO | bytes = None,
-        name: str | None = None,
-        type_: MetaType | None = None,
-        *args,
-        **kwargs,
-    ) -> EnumMetaType:
-        if name is None:
-            if value is None:
-                value = cls.type()
-
-            if not isinstance(value, int):
-                # value is a parsable value
-                value = cls.type(value)
-
+    def __call__(cls, value: (cstruct | int | BinaryIO | bytes)=None, name: (
+        str | None)=None, type_: (MetaType | None)=None, *args, **kwargs
+        ) ->EnumMetaType:
+        """TODO: Implement this function"""
+        if value is None:
+            return cls(0)
+    
+        if isinstance(value, int):
             return super().__call__(value)
-
-        cs = value
-        if not issubclass(type_, int):
-            raise TypeError("Enum can only be created from int type")
-
-        enum_cls = super().__call__(name, *args, **kwargs)
-        enum_cls.cs = cs
-        enum_cls.type = type_
-        enum_cls.size = type_.size
-        enum_cls.dynamic = type_.dynamic
-        enum_cls.alignment = type_.alignment
-
-        _fix_alias_members(enum_cls)
-
-        return enum_cls
+    
+        if isinstance(value, (BinaryIO, bytes)):
+            if not hasattr(cls, 'type'):
+                raise TypeError("Cannot read enum without type")
+            return cls(cls.type._read(value, kwargs.get('context')))
+    
+        return super().__call__(value)
 
     def __getitem__(cls, name: str | int) -> Enum | Array:
         if isinstance(name, str):
@@ -64,8 +48,10 @@ class EnumMetaType(EnumMeta, MetaType):
                 return True
             return value in cls._value2member_map_
 
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
-        return cls(cls.type._read(stream, context))
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Enum:
+        """TODO: Implement this function"""
+        value = cls.type._read(stream, context)
+        return cls(value)
 
     def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Enum]:
         return list(map(cls, cls.type._read_array(stream, count, context)))
