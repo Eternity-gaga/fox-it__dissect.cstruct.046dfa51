@@ -96,19 +96,47 @@ class Partition:
 
 
 def partitions(fh_part, mbr_part, offset):
-    for mbr_p in mbr_part.part:
-        part_offset = offset + mbr_p.sector_ofs * SECTOR_SIZE
-
-        if mbr_p.type == 0x00:
+    """Parse MBR partition table and yield Partition objects"""
+    for part in mbr_part.part:
+        if part.type == 0:
             continue
 
-        if mbr_p.type == 0x05:
-            fh_part.seek(part_offset)
-            e_mbr = c_disk.mbr(fh_part)
-            for y_part in partitions(fh_part, e_mbr, part_offset):
-                yield y_part
+        part_offset = offset + part.sector_ofs * SECTOR_SIZE
+        part_size = part.sector_size * SECTOR_SIZE
 
-        yield Partition(fh_part, part_offset, mbr_p.sector_size * SECTOR_SIZE, mbr_p.type, None)
+        if part.type in (0x05, 0x0F, 0x85):  # Extended partition
+            # Read the extended partition table
+            fh_part.seek(part_offset)
+            ext_mbr = c_disk.mbr(fh_part)
+            if ext_mbr.bootsig != 0xAA55:
+                continue
+
+            # The first partition entry points to the logical partition
+            # The second entry points to the next extended partition (if any)
+            logical_part = ext_mbr.part[0]
+            next_ext_part = ext_mbr.part[1]
+
+            if logical_part.type != 0:
+                yield Partition(
+                    fh_part,
+                    part_offset + logical_part.sector_ofs * SECTOR_SIZE,
+                    logical_part.sector_size * SECTOR_SIZE,
+                    logical_part.type,
+                    "",
+                )
+
+            if next_ext_part.type in (0x05, 0x0F, 0x85):
+                # Recursively handle next extended partition
+                next_ext_offset = offset + next_ext_part.sector_ofs * SECTOR_SIZE
+                yield from partitions(fh_part, ext_mbr, next_ext_offset)
+        else:
+            yield Partition(
+                fh_part,
+                part_offset,
+                part_size,
+                part.type,
+                "",
+            )
 
 
 if __name__ == "__main__":
