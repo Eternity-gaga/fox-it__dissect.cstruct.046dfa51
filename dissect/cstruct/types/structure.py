@@ -536,13 +536,13 @@ class Union(Structure, metaclass=UnionMetaType):
         object.__setattr__(self, "_sizes", sizes)
 
     def _proxify(self) -> None:
-        def _proxy_structure(value: Structure) -> None:
-            for field in value.__class__.__fields__:
-                if issubclass(field.type, Structure):
-                    nested_value = getattr(value, field.name)
-                    proxy = UnionProxy(self, field.name, nested_value)
-                    object.__setattr__(value, field.name, proxy)
-                    _proxy_structure(nested_value)
+        def _proxy_structure(value: Structure) ->None:
+            """Create proxy objects for structure fields in a union"""
+            for name, field in value.__class__.fields.items():
+                field_value = getattr(value, name)
+                if isinstance(field_value, Structure):
+                    proxy = UnionProxy(value, name, field_value)
+                    setattr(value, name, proxy)
 
         _proxy_structure(self)
 
@@ -622,10 +622,15 @@ def _patch_setattr_args_and_attributes(func: FunctionType, fields: list[str], st
     )
 
 
-def _patch_attributes(func: FunctionType, fields: list[str], start: int = 0) -> FunctionType:
+def _patch_attributes(func: FunctionType, fields: list[str], start: int=0
+    ) ->FunctionType:
+    """TODO: Implement this function"""
     return type(func)(
-        func.__code__.replace(co_names=(*func.__code__.co_names[:start], *fields)),
+        func.__code__.replace(
+            co_names=(*func.__code__.co_names[:start], *fields),
+        ),
         func.__globals__,
+        argdefs=func.__defaults__,
     )
 
 
