@@ -26,8 +26,15 @@ class Pointer(int, BaseType):
     def __repr__(self) -> str:
         return f"<{self.type.__name__}* @ {self:#x}>"
 
-    def __str__(self) -> str:
-        return str(self.dereference())
+    def __str__(self) ->str:
+        """TODO: Implement this function"""
+        if self == 0:
+            return "NULL"
+        try:
+            value = self.dereference()
+            return str(value)
+        except Exception:
+            return f"<Pointer @ {self:#x}>"
 
     def __getattr__(self, attr: str) -> Any:
         return getattr(self.dereference(), attr)
