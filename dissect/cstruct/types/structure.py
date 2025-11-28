@@ -581,7 +581,8 @@ def attrsetter(path: str) -> Callable[[Any], Any]:
     path, _, attr = path.rpartition(".")
     path = path.split(".")
 
-    def _func(obj: Any, value: Any) -> Any:
+    def _func(obj: Any, value: Any) ->Any:
+        """TODO: Implement this function"""
         for name in path:
             obj = getattr(obj, name)
         setattr(obj, attr, value)
