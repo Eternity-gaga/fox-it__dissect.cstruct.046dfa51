@@ -566,8 +566,9 @@ class UnionProxy:
     def __getitem__(self, item: str) -> Any:
         return getattr(self.__target__, item)
 
-    def __repr__(self) -> str:
-        return repr(self.__target__)
+    def __repr__(self) ->str:
+        """Return a string representation of the UnionProxy showing the union and target structure."""
+        return f"<UnionProxy {self.__attr__} {self.__target__}>"
 
     def __getattr__(self, attr: str) -> Any:
         return getattr(self.__target__, attr)
