@@ -536,15 +536,12 @@ class Union(Structure, metaclass=UnionMetaType):
         object.__setattr__(self, "_sizes", sizes)
 
     def _proxify(self) -> None:
-        def _proxy_structure(value: Structure) -> None:
-            for field in value.__class__.__fields__:
-                if issubclass(field.type, Structure):
-                    nested_value = getattr(value, field.name)
-                    proxy = UnionProxy(self, field.name, nested_value)
-                    object.__setattr__(value, field.name, proxy)
-                    _proxy_structure(nested_value)
-
-        _proxy_structure(self)
+        """Create proxy objects for structure fields to maintain union consistency."""
+        for name, field in self.__class__.fields.items():
+            value = getattr(self, name)
+            if isinstance(field.type, StructureMetaType):
+                proxy = UnionProxy(self, name, value)
+                object.__setattr__(self, name, proxy)
 
 
 class UnionProxy:
