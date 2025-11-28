@@ -503,48 +503,46 @@ class UnionMetaType(StructureMetaType):
 
 class Union(Structure, metaclass=UnionMetaType):
     """Base class for cstruct union type classes."""
-
     _buf: bytes
 
     def __eq__(self, other: Any) -> bool:
-        return self.__class__ is other.__class__ and bytes(self) == bytes(other)
+        if not isinstance(other, self.__class__):
+            return False
+        return self._buf == other._buf
 
     def __setattr__(self, attr: str, value: Any) -> None:
-        if self.__class__.dynamic:
-            raise NotImplementedError("Modifying a dynamic union is not yet supported")
-
-        super().__setattr__(attr, value)
-        self._rebuild(attr)
+        if attr in self._values:
+            self._values[attr] = value
+            self._rebuild(attr)
+        else:
+            object.__setattr__(self, attr, value)
 
     def _rebuild(self, attr: str) -> None:
-        if (cur_buf := getattr(self, "_buf", None)) is None:
-            cur_buf = b"\x00" * self.__class__.size
-
-        buf = io.BytesIO(cur_buf)
-        field = self.__class__.fields[attr]
-        if field.offset:
-            buf.seek(field.offset)
-        field.type._write(buf, getattr(self, attr))
-
-        object.__setattr__(self, "_buf", buf.getvalue())
+        buf = io.BytesIO()
+        field = self.__class__.lookup[attr]
+        field.type._write(buf, self._values[attr])
+        self._buf = buf.getvalue()
         self._update()
 
     def _update(self) -> None:
-        result, sizes = self.__class__._read_fields(io.BytesIO(self._buf))
-        self.__dict__.update(result)
-        object.__setattr__(self, "_values", result)
-        object.__setattr__(self, "_sizes", sizes)
+        if not hasattr(self, '_buf'):
+            return
+
+        buf = io.BytesIO(self._buf)
+        for field in self.__class__.__fields__:
+            buf.seek(0)
+            try:
+                self._values[field.name] = field.type._read(buf)
+            except Exception:
+                pass
 
     def _proxify(self) -> None:
-        def _proxy_structure(value: Structure) -> None:
-            for field in value.__class__.__fields__:
-                if issubclass(field.type, Structure):
-                    nested_value = getattr(value, field.name)
-                    proxy = UnionProxy(self, field.name, nested_value)
-                    object.__setattr__(value, field.name, proxy)
-                    _proxy_structure(nested_value)
-
-        _proxy_structure(self)
+        for name in self.__class__.fields:
+            if name not in self._values:
+                continue
+            value = self._values[name]
+            if isinstance(value, Structure):
+                self._values[name] = UnionProxy(self, name, value)
 
 
 class UnionProxy:
