@@ -10,18 +10,21 @@ class WcharArray(str, BaseType, metaclass=ArrayMetaType):
     """Wide-character array type for reading and writing UTF-16 strings."""
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> WcharArray:
-        return type.__call__(cls, ArrayMetaType._read(cls, stream, context))
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None
+        ) ->WcharArray:
+        """Read a wide-character array from a stream."""
+        count = cls.count if hasattr(cls, 'count') else EOF
+        return Wchar._read_array(stream, count, context)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: str) -> int:
-        if cls.null_terminated:
-            data += "\x00"
-        return stream.write(data.encode(Wchar.__encoding_map__[cls.cs.endian]))
+    def _write(cls, stream: BinaryIO, data: str) ->int:
+        """Write a wide-character array to a stream."""
+        return Wchar._write(stream, data)
 
     @classmethod
-    def default(cls) -> WcharArray:
-        return type.__call__(cls, "\x00" * (0 if cls.dynamic or cls.null_terminated else cls.num_entries))
+    def default(cls) ->WcharArray:
+        """Return default wide-character array value (empty string)."""
+        return type.__call__(cls, "")
 
 
 class Wchar(str, BaseType):
