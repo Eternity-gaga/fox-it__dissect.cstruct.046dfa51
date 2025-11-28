@@ -56,19 +56,24 @@ class Wchar(str, BaseType):
         return type.__call__(cls, data.decode(cls.__encoding_map__[cls.cs.endian]))
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Wchar:
-        buf = []
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Wchar:
+        """TODO: Implement this function"""
+        encoding = cls.__encoding_map__[cls.cs.endian]
+        buffer = bytearray()
+    
         while True:
-            point = stream.read(2)
-            if (bytes_read := len(point)) != 2:
-                raise EOFError(f"Read {bytes_read} bytes, but expected 2")
-
-            if point == b"\x00\x00":
+            # Read 2 bytes at a time (UTF-16 character)
+            char_bytes = stream.read(2)
+            if not char_bytes or len(char_bytes) != 2:
+                raise EOFError("Unexpected EOF while reading null-terminated string")
+        
+            # Check for null terminator (two zero bytes)
+            if char_bytes == b'\x00\x00':
                 break
-
-            buf.append(point)
-
-        return type.__call__(cls, b"".join(buf).decode(cls.__encoding_map__[cls.cs.endian]))
+            
+            buffer.extend(char_bytes)
+    
+        return type.__call__(cls, buffer.decode(encoding))
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: str) -> int:

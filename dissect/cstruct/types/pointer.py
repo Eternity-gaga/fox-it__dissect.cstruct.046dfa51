@@ -16,15 +16,27 @@ class Pointer(int, BaseType):
     _context: dict[str, Any]
     _value: BaseType
 
-    def __new__(cls, value: int, stream: BinaryIO, context: dict[str, Any] = None) -> Pointer:
-        obj = super().__new__(cls, value)
+    def __new__(cls, value: int, stream: BinaryIO, context: dict[str, Any]=None
+        ) ->Pointer:
+        """TODO: Implement this function"""
+        obj = int.__new__(cls, value)
+        obj.type = cls.type
         obj._stream = stream
-        obj._context = context
+        obj._context = context or {}
         obj._value = None
         return obj
 
-    def __repr__(self) -> str:
-        return f"<{self.type.__name__}* @ {self:#x}>"
+    def __repr__(self) ->str:
+        """TODO: Implement this function"""
+        addr = hex(self)
+        type_name = self.type.__name__ if hasattr(self, 'type') else 'unknown'
+    
+        if self == 0:
+            return f"Pointer(0x0)"
+    
+        if self._value is not None:
+            return f"Pointer({addr}, type={type_name}, value={repr(self._value)})"
+        return f"Pointer({addr}, type={type_name})"
 
     def __str__(self) -> str:
         return str(self.dereference())
