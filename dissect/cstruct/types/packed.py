@@ -57,7 +57,8 @@ class Packed(BaseType):
         return result
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: Packed) -> int:
+    def _write(cls, stream: BinaryIO, data: Packed) ->int:
+        """TODO: Implement this function"""
         return stream.write(_struct(cls.cs.endian, cls.packchar).pack(data))
 
     @classmethod
