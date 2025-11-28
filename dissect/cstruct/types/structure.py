@@ -140,93 +140,53 @@ class StructureMetaType(MetaType):
 
         return classdict
 
-    def _calculate_size_and_offsets(cls, fields: list[Field], align: bool = False) -> tuple[int | None, int]:
+    def _calculate_size_and_offsets(cls, fields: list[Field], align: bool=False
+        ) ->tuple[int | None, int]:
         """Iterate all fields in this structure to calculate the field offsets and total structure size.
 
         If a structure has a dynamic field, further field offsets will be set to None and self.dynamic
         will be set to True.
         """
-        # The current offset, set to None if we become dynamic
-        offset = 0
-        # The current alignment for this structure
+        size = 0
         alignment = 0
-
-        # The current bit field type
-        bits_type = None
-        # The offset of the current bit field, set to None if we become dynamic
-        bits_field_offset = 0
-        # How many bits we have left in the current bit field
-        bits_remaining = 0
+        dynamic = False
 
         for field in fields:
+            # Update maximum alignment requirement
+            alignment = max(field.alignment, alignment)
+
             if field.offset is not None:
-                # If a field already has an offset, it's leading
-                offset = field.offset
-
-            if align and offset is not None:
-                # Round to next alignment
-                offset += -offset & (field.alignment - 1)
-
-            # The alignment of this struct is equal to its largest members' alignment
-            alignment = max(alignment, field.alignment)
-
-            if field.bits:
-                field_type = field.type
-
-                if isinstance(field_type, EnumMetaType):
-                    field_type = field_type.type
-
-                # Bit fields have special logic
-                if (
-                    # Exhausted a bit field
-                    bits_remaining == 0
-                    # Moved to a bit field of another type, e.g. uint16 f1 : 8, uint32 f2 : 8;
-                    or field_type != bits_type
-                    # Still processing a bit field, but it's at a different offset due to alignment or a manual offset
-                    or (bits_type is not None and offset > bits_field_offset + bits_type.size)
-                ):
-                    # ... if any of this is true, we have to move to the next field
-                    bits_type = field_type
-                    bits_count = bits_type.size * 8
-                    bits_remaining = bits_count
-                    bits_field_offset = offset
-
-                    if offset is not None:
-                        # We're not dynamic, update the structure size and current offset
-                        offset += bits_type.size
-
-                    field.offset = bits_field_offset
-
-                bits_remaining -= field.bits
-
-                if bits_remaining < 0:
-                    raise ValueError("Straddled bit fields are unsupported")
+                # Field has explicit offset
+                field.offset = field.offset
+                if not dynamic:
+                    size = max(size, field.offset + len(field.type))
             else:
-                # Reset bits stuff
-                bits_type = None
-                bits_field_offset = bits_remaining = 0
+                if dynamic:
+                    # Structure is already dynamic, set offset to None
+                    field.offset = None
+                    continue
 
-                field.offset = offset
+                try:
+                    field_len = len(field.type)
+                except TypeError:
+                    # Field has dynamic size
+                    dynamic = True
+                    field.offset = None
+                    size = None
+                    continue
 
-                if offset is not None:
-                    # We're not dynamic, update the structure size and current offset
-                    try:
-                        field_len = len(field.type)
-                    except TypeError:
-                        # This field is dynamic
-                        offset = None
-                        continue
+                if align:
+                    # Align the current offset
+                    size = (size + field.alignment - 1) & ~(field.alignment - 1)
 
-                    offset += field_len
+                field.offset = size
+                size += field_len
 
-        if align and offset is not None:
-            # Add "tail padding" if we need to align
-            # This bit magic rounds up to the next alignment boundary
-            # E.g. offset = 3; alignment = 8; -offset & (alignment - 1) = 5
-            offset += -offset & (alignment - 1)
+        if align and size is not None:
+            # Add padding to meet alignment requirements
+            size = (size + alignment - 1) & ~(alignment - 1)
 
-        # The structure size is whatever the currently calculated offset is
-        return offset, alignment
+        return size, alignment
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Structure:
         bit_buffer = BitBuffer(stream, cls.cs.endian)
