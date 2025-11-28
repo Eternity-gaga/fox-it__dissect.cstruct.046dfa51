@@ -557,8 +557,9 @@ class UnionProxy:
         object.__setattr__(self, "__attr__", attr)
         object.__setattr__(self, "__target__", target)
 
-    def __len__(self) -> int:
-        return len(self.__target__.dumps())
+    def __len__(self) ->int:
+        """Return the length of the underlying target structure"""
+        return len(self.__target__)
 
     def __bytes__(self) -> bytes:
         return self.__target__.dumps()
