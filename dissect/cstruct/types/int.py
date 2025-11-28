@@ -33,5 +33,8 @@ class Int(int, BaseType):
         return result
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
-        return stream.write(data.to_bytes(cls.size, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed))
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """TODO: Implement this function"""
+        bytes_data = data.to_bytes(cls.size, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
+        stream.write(bytes_data)
+        return cls.size
