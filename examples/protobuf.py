@@ -18,12 +18,16 @@ class ProtobufVarint(BaseType):
     """
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] | None = None) -> int:
+    def _read(cls, stream: BinaryIO, context: (dict[str, Any] | None)=None
+        ) ->int:
+        """Read a protobuf varint from the stream."""
         return decode_varint(stream)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
-        return stream.write(encode_varint(data))
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """Write a protobuf varint to the stream."""
+        encoded = encode_varint(data)
+        return stream.write(encoded)
 
 
 def decode_varint(stream: BinaryIO) -> int:
