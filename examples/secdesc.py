@@ -139,6 +139,7 @@ class ACCESS_ALLOWED_OBJECT_ACE:
     ADS_RIGHT_DS_SELF = 0x00000008
 
     def __init__(self, fh):
+        """TODO: Implement this function"""
         self.fh = fh
         self.data = c_secd.ACCESS_ALLOWED_OBJECT_ACE(fh)
         self.sid = LdapSid(in_obj=self.data.Sid)
