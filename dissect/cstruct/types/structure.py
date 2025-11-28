@@ -611,10 +611,16 @@ def _patch_args_and_attributes(func: FunctionType, fields: list[str], start: int
     )
 
 
-def _patch_setattr_args_and_attributes(func: FunctionType, fields: list[str], start: int = 0) -> FunctionType:
+def _patch_setattr_args_and_attributes(func: FunctionType, fields: list[str
+    ], start: int=0) ->FunctionType:
+    """Modify a function's code object to use the provided field names for arguments and attributes.
+    
+    Similar to _patch_args_and_attributes but used for union types where attributes are set
+    using object.__setattr__.
+    """
     return type(func)(
         func.__code__.replace(
-            co_consts=(None, *fields),
+            co_names=(*func.__code__.co_names[:start], *fields),
             co_varnames=("self", *fields),
         ),
         func.__globals__,

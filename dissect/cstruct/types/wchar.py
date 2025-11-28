@@ -71,7 +71,8 @@ class Wchar(str, BaseType):
         return type.__call__(cls, b"".join(buf).decode(cls.__encoding_map__[cls.cs.endian]))
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: str) -> int:
+    def _write(cls, stream: BinaryIO, data: str) ->int:
+        """TODO: Implement this function"""
         return stream.write(data.encode(cls.__encoding_map__[cls.cs.endian]))
 
     @classmethod
