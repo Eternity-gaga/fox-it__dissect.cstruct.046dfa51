@@ -600,11 +600,14 @@ def _codegen(func: FunctionType) -> FunctionType:
     return make_func_code
 
 
-def _patch_args_and_attributes(func: FunctionType, fields: list[str], start: int = 0) -> FunctionType:
+def _patch_args_and_attributes(func: FunctionType, fields: list[str], start:
+    int=0) ->FunctionType:
+    """TODO: Implement this function"""
     return type(func)(
         func.__code__.replace(
-            co_names=(*func.__code__.co_names[:start], *fields),
+            co_consts=(None, *fields),
             co_varnames=("self", *fields),
+            co_names=(*func.__code__.co_names[:start], *fields),
         ),
         func.__globals__,
         argdefs=func.__defaults__,
