@@ -17,31 +17,22 @@ class BitBuffer:
         self._buffer = 0
         self._remaining = 0
 
-    def read(self, field_type: BaseType, bits: int) -> int:
+    def read(self, field_type: BaseType, bits: int) ->int:
+        """TODO: Implement this function"""
         if self._remaining == 0 or self._type != field_type:
-            self._type = field_type
-            self._remaining = field_type.size * 8
+            if self._type:
+                self.reset()
             self._buffer = field_type._read(self.stream)
-
-        if isinstance(self._buffer, bytes):
-            if self.endian == "<":
-                self._buffer = int.from_bytes(self._buffer, "little")
-            else:
-                self._buffer = int.from_bytes(self._buffer, "big")
-
-        if bits > self._remaining:
-            raise ValueError("Reading straddled bits is unsupported")
+            self._remaining = field_type.size * 8
+            self._type = field_type
 
         if self.endian == "<":
-            v = self._buffer & ((1 << bits) - 1)
-            self._buffer >>= bits
-            self._remaining -= bits
+            value = (self._buffer >> (self._remaining - bits)) & ((1 << bits) - 1)
         else:
-            v = self._buffer & (((1 << (self._remaining - bits)) - 1) ^ ((1 << self._remaining) - 1))
-            v >>= self._remaining - bits
-            self._remaining -= bits
+            value = (self._buffer >> (field_type.size * 8 - self._remaining)) & ((1 << bits) - 1)
 
-        return v
+        self._remaining -= bits
+        return value
 
     def write(self, field_type: BaseType, data: int, bits: int) -> None:
         if self._remaining == 0 or self._type != field_type:
