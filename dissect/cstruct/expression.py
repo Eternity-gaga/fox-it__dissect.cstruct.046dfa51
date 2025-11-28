@@ -220,86 +220,35 @@ class Expression:
 
         self.queue.append(res)
 
-    def is_number(self, token: str) -> bool:
-        return token.isnumeric() or (len(token) > 2 and token[0] == "0" and token[1] in ("x", "X", "b", "B", "o", "O"))
-
-    def evaluate(self, context: dict[str, int] | None = None) -> int:
-        """Evaluates an expression using a Shunting-Yard implementation."""
-
-        self.stack = []
-        self.queue = []
-        operators = set(self.binary_operators.keys()) | set(self.unary_operators.keys())
-
-        context = context or {}
-        tmp_expression = self.tokens
-
-        # Unary minus tokens; we change the semantic of '-' depending on the previous token
-        for i in range(len(self.tokens)):
-            if self.tokens[i] == "-":
-                if i == 0:
-                    self.tokens[i] = "u"
-                    continue
-                if self.tokens[i - 1] in operators or self.tokens[i - 1] == "u" or self.tokens[i - 1] == "(":
-                    self.tokens[i] = "u"
-                    continue
-
-        i = 0
-        while i < len(tmp_expression):
-            current_token = tmp_expression[i]
-            if self.is_number(current_token):
-                self.queue.append(int(current_token, 0))
-            elif current_token in context:
-                self.queue.append(int(context[current_token]))
-            elif current_token in self.cstruct.consts:
-                self.queue.append(int(self.cstruct.consts[current_token]))
-            elif current_token in self.unary_operators:
-                self.stack.append(current_token)
-            elif current_token == "sizeof":
-                if len(tmp_expression) < i + 3 or (tmp_expression[i + 1] != "(" or tmp_expression[i + 3] != ")"):
-                    raise ExpressionParserError("Invalid sizeof operation")
-                self.queue.append(len(self.cstruct.resolve(tmp_expression[i + 2])))
-                i += 3
-            elif current_token in operators:
-                while (
-                    len(self.stack) != 0 and self.stack[-1] != "(" and (self.precedence(self.stack[-1], current_token))
-                ):
-                    self.evaluate_exp()
-                self.stack.append(current_token)
-            elif current_token == "(":
-                if i > 0:
-                    previous_token = tmp_expression[i - 1]
-                    if self.is_number(previous_token):
-                        raise ExpressionParserError(
-                            f"Parser expected sizeof or an arethmethic operator instead got: '{previous_token}'"
-                        )
-
-                self.stack.append(current_token)
-            elif current_token == ")":
-                if i > 0:
-                    previous_token = tmp_expression[i - 1]
-                    if previous_token == "(":
-                        raise ExpressionParserError(
-                            f"Parser expected an expression, instead received empty parenthesis. Index: {i}"
-                        )
-
-                if len(self.stack) == 0:
-                    raise ExpressionParserError("Invalid expression")
-
-                while self.stack[-1] != "(":
-                    self.evaluate_exp()
-
-                self.stack.pop(-1)
-            else:
-                raise ExpressionParserError(f"Unmatched token: '{current_token}'")
-            i += 1
-
-        while len(self.stack) != 0:
-            if self.stack[-1] == "(":
-                raise ExpressionParserError("Invalid expression")
-
-            self.evaluate_exp()
-
-        if len(self.queue) != 1:
-            raise ExpressionParserError("Invalid expression")
+    def is_number(self, token: str) ->bool:
+        """TODO: Implement this function"""
+        if not token:
+            return False
+    
+        # Check for suffixes first and strip them
+        suffix = ''
+        while token and token[-1].lower() in {'u', 'l'}:
+            suffix = token[-1].lower() + suffix
+            token = token[:-1]
+    
+        if not token:
+            return False
+    
+        # Check for hex (0x) or binary (0b) notation
+        if len(token) > 1 and token[0] == '0':
+            if token[1].lower() == 'x':
+                # Hex number
+                return all(c.lower() in string.hexdigits for c in token[2:])
+            elif token[1].lower() == 'b':
+                # Binary number
+                return all(c in {'0', '1'} for c in token[2:])
+            elif token[1] in string.digits:
+                # Octal number (either 0... or 0o...)
+                if len(token) > 2 and token[1].lower() == 'o':
+                    return all(c in string.octdigits for c in token[2:])
+                return all(c in string.octdigits for c in token[1:])
+    
+        # Check for decimal number
+        return token.isdigit()
 
         return self.queue[0]
