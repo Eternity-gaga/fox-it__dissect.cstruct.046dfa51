@@ -6,11 +6,11 @@ class ParserError(Error):
     pass
 
 
-class ResolveError(Error):
+class ResolveError(Exception):
     pass
 
 
-class NullPointerDereference(Error):
+class NullPointerDereference(Exception):
     pass
 
 
