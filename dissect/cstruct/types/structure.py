@@ -669,15 +669,9 @@ def _make__eq__(fields: list[str]) -> str:
 
 
 @_codegen
-def _make__bool__(fields: list[str]) -> str:
-    vals = ", ".join(f"self.{name}" for name in fields)
-
-    code = f"""
-    def __bool__(self):
-        return any([{vals}])
-    """
-
-    return dedent(code)
+def _make__bool__(fields: list[str]) ->str:
+    """TODO: Implement this function"""
+    pass
 
 
 @_codegen

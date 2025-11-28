@@ -50,7 +50,8 @@ class Pointer(int, BaseType):
     def __pow__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__pow__(self, other), self._stream, self._context)
 
-    def __lshift__(self, other: int) -> Pointer:
+    def __lshift__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__lshift__(self, other), self._stream, self._context)
 
     def __rshift__(self, other: int) -> Pointer:

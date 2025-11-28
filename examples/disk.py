@@ -92,7 +92,11 @@ class Partition:
         self.guid = guid
 
     def __repr__(self):
-        return f"<Partition offset=0x{self.offset:x} size=0x{self.size:x} type={self.type} name={self.name}>"
+        """TODO: Implement this function"""
+        if self.guid is not None:
+            return f"Partition(offset=0x{self.offset:x}, size=0x{self.size:x}, type={self.type!r}, name={self.name!r}, guid={self.guid!r})"
+        else:
+            return f"Partition(offset=0x{self.offset:x}, size=0x{self.size:x}, type=0x{self.type:x}, name={self.name!r})"
 
 
 def partitions(fh_part, mbr_part, offset):
