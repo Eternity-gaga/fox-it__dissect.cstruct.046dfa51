@@ -89,17 +89,20 @@ class SecurityDescriptor:
 
 
 class LdapSid:
+
     def __init__(self, fh=None, in_obj=None):
-        if fh:
-            self.fh = fh
-            self.ldap_sid = c_secd.LDAP_SID(fh)
+        if fh is not None:
+            self.sid = c_secd.LDAP_SID(fh)
+        elif in_obj is not None:
+            self.sid = in_obj
         else:
-            self.ldap_sid = in_obj
+            raise ValueError("Either fh or in_obj must be provided")
 
     def __repr__(self):
-        authority = bytearray(self.ldap_sid.IdentifierAuthority.Value)[5]
-        sub_authority = "-".join(f"{v}" for v in self.ldap_sid.SubAuthority)
-        return f"S-{self.ldap_sid.Revision}-{authority}-{sub_authority}"
+        # SID format: S-Revision-IdentifierAuthority-SubAuthority1-SubAuthority2-...
+        identifier_auth = int.from_bytes(self.sid.IdentifierAuthority.Value, byteorder='big')
+        sub_auths = '-'.join(str(sub) for sub in self.sid.SubAuthority)
+        return f"S-{self.sid.Revision}-{identifier_auth}-{sub_auths}"
 
 class ACL:
     def __init__(self, fh):
