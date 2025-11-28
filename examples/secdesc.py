@@ -62,22 +62,22 @@ c_secd.load(cdef, compiled=True)
 
 
 class SecurityDescriptor:
-    def __init__(self, fh):
-        self.fh = fh
-        self.descriptor = c_secd.SECURITY_DESCRIPTOR(fh)
 
-        self.owner_sid = b""
-        self.group_sid = b""
-        self.sacl = b""
-        self.dacl = b""
+    def __init__(self, fh):
+        """TODO: Implement this function"""
+        self.descriptor = c_secd.SECURITY_DESCRIPTOR(fh)
+        self.owner_sid = None
+        self.group_sid = None
+        self.sacl = None
+        self.dacl = None
 
         if self.descriptor.OffsetOwner != 0:
             fh.seek(self.descriptor.OffsetOwner)
-            self.owner_sid = LdapSid(fh=fh)
+            self.owner_sid = LdapSid(fh)
 
         if self.descriptor.OffsetGroup != 0:
             fh.seek(self.descriptor.OffsetGroup)
-            self.group_sid = LdapSid(fh=fh)
+            self.group_sid = LdapSid(fh)
 
         if self.descriptor.OffsetSacl != 0:
             fh.seek(self.descriptor.OffsetSacl)
