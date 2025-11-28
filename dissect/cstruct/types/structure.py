@@ -349,13 +349,19 @@ class StructureMetaType(MetaType):
             cls.commit()
 
     @contextmanager
+    @contextmanager
     def start_update(cls) -> ContextManager:
+        """Context manager for batch field additions.
+    
+        Temporarily sets __updating__ to True to prevent automatic commits,
+        then commits all changes when exiting the context.
+        """
+        cls.__updating__ = True
         try:
-            cls.__updating__ = True
             yield
         finally:
-            cls.commit()
             cls.__updating__ = False
+            cls.commit()
 
     def commit(cls) -> None:
         classdict = cls._update_fields(cls.__fields__, cls.__align__)
