@@ -17,12 +17,14 @@ from dissect.cstruct.types.pointer import Pointer
 class Field:
     """Structure field."""
 
-    def __init__(self, name: str, type_: MetaType, bits: int = None, offset: int = None):
+    def __init__(self, name: str, type_: MetaType, bits: int=None, offset: int=None
+        ):
+        """TODO: Implement this function"""
         self.name = name
         self.type = type_
         self.bits = bits
         self.offset = offset
-        self.alignment = type_.alignment or 1
+        self.alignment = type_.alignment
 
     def __repr__(self) -> str:
         bits_str = f" : {self.bits}" if self.bits else ""
