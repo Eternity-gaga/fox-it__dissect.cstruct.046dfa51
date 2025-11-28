@@ -630,12 +630,17 @@ def _patch_attributes(func: FunctionType, fields: list[str], start: int = 0) -> 
 
 
 @_codegen
-def _make__init__(fields: list[str]) -> str:
-    field_args = ", ".join(f"{field} = None" for field in fields)
-    field_init = "\n".join(f" self.{name} = {name}" for name in fields)
-
-    code = f"def __init__(self{', ' + field_args if field_args else ''}):\n"
-    return code + (field_init or " pass")
+def _make__init__(fields: list[str]) ->str:
+    """Generate an __init__ method that assigns field values to instance attributes."""
+    field_args = ", ".join(f"{field}=None" for field in fields)
+    field_assigns = "\n".join(f"    self.{field} = {field}" for field in fields)
+    
+    code = f"def __init__(self, {field_args}):\n"
+    if field_assigns:
+        code += field_assigns
+    else:
+        code += "    pass"
+    return code
 
 
 @_codegen
