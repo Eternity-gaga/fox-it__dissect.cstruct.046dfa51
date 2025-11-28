@@ -391,114 +391,118 @@ class UnionMetaType(StructureMetaType):
     """Base metaclass for cstruct union type classes."""
 
     def __call__(cls, *args, **kwargs) -> Union:
-        obj = super().__call__(*args, **kwargs)
-        if kwargs:
-            # Calling with kwargs means we are initializing with values
-            # Proxify all values
-            obj._proxify()
-        return obj
+        if not args and not kwargs:
+            obj = cls(**{field.name: field.type.default() for field in cls.__fields__})
+            object.__setattr__(obj, "_values", {})
+            object.__setattr__(obj, "_sizes", {})
+            return obj
+        return super().__call__(*args, **kwargs)
 
     def _calculate_size_and_offsets(cls, fields: list[Field], align: bool = False) -> tuple[int | None, int]:
+        """Calculate the size and alignment of a union.
+        
+        The size is equal to the largest field size, and all fields start at offset 0.
+        """
         size = 0
         alignment = 0
+        dynamic = False
 
         for field in fields:
-            if size is not None:
-                try:
-                    size = max(len(field.type), size)
-                except TypeError:
-                    size = None
+            field.offset = 0
+            alignment = max(alignment, field.alignment)
+            
+            try:
+                field_size = len(field.type)
+                size = max(size, field_size)
+            except TypeError:
+                dynamic = True
 
-            alignment = max(field.alignment, alignment)
+        if dynamic:
+            size = None
 
         if align and size is not None:
-            # Add "tail padding" if we need to align
-            # This bit magic rounds up to the next alignment boundary
-            # E.g. offset = 3; alignment = 8; -offset & (alignment - 1) = 5
             size += -size & (alignment - 1)
 
         return size, alignment
 
     def _read_fields(cls, stream: BinaryIO, context: dict[str, Any] = None) -> tuple[dict[str, Any], dict[str, int]]:
+        """Read all fields of the union from the stream.
+        
+        Since it's a union, we need to read each field from the same starting position.
+        """
         result = {}
         sizes = {}
-
-        if cls.size is None:
-            offset = stream.tell()
-            buf = stream
-        else:
-            offset = 0
-            buf = io.BytesIO(stream.read(cls.size))
+        start_pos = stream.tell()
 
         for field in cls.__fields__:
+            stream.seek(start_pos)
             field_type = cls.cs.resolve(field.type)
+            
+            if field.bits:
+                bit_buffer = BitBuffer(stream, cls.cs.endian)
+                if isinstance(field_type, EnumMetaType):
+                    value = field_type(bit_buffer.read(field_type.type, field.bits))
+                else:
+                    value = bit_buffer.read(field_type, field.bits)
+            else:
+                value = field_type._read(stream, context)
+            
+            if field.name:
+                result[field.name] = value
+                sizes[field.name] = stream.tell() - start_pos
 
-            start = 0
-            if field.offset is not None:
-                start = field.offset
-
-            buf.seek(offset + start)
-            value = field_type._read(buf, result)
-
-            sizes[field.name] = buf.tell() - start
-            result[field.name] = value
+        if cls.__align__:
+            stream.seek(start_pos + (-(stream.tell() - start_pos) & (cls.alignment - 1)))
+        else:
+            stream.seek(start_pos + cls.size if cls.size else stream.tell())
 
         return result, sizes
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Union:
-        if cls.size is None:
-            start = stream.tell()
-            result, sizes = cls._read_fields(stream, context)
-            size = stream.tell() - start
-            stream.seek(start)
-            buf = stream.read(size)
-        else:
-            result = {}
-            sizes = {}
-            buf = stream.read(cls.size)
-
-        obj: Union = cls(**result)
-        object.__setattr__(obj, "_values", result)
-        object.__setattr__(obj, "_sizes", sizes)
-        object.__setattr__(obj, "_buf", buf)
-
-        if cls.size is not None:
-            obj._update()
-
+        """Read a union from the stream."""
+        result, sizes = cls._read_fields(stream, context)
+        obj = cls(**result)
+        obj._values = result
+        obj._sizes = sizes
         return obj
 
     def _write(cls, stream: BinaryIO, data: Union) -> int:
-        offset = stream.tell()
-        expected_offset = offset + len(cls)
+        """Write a union to the stream.
+        
+        Only writes the active field (the last one set) in the union.
+        """
+        start_pos = stream.tell()
+        bit_buffer = BitBuffer(stream, cls.cs.endian)
+        written = 0
 
-        # Sort by largest field
-        fields = sorted(cls.__fields__, key=lambda e: len(e.type), reverse=True)
-        anonymous_struct = False
+        # Find the last non-None field to write
+        active_field = None
+        for field in reversed(cls.__fields__):
+            if getattr(data, field.name, None) is not None:
+                active_field = field
+                break
 
-        # Try to write by largest field
-        for field in fields:
-            if isinstance(field.type, StructureMetaType) and field.type.__anonymous__:
-                # Prefer to write regular fields initially
-                anonymous_struct = field.type
-                continue
+        if active_field:
+            field_type = cls.cs.resolve(active_field.type)
+            value = getattr(data, active_field.name)
+            
+            if active_field.bits:
+                if isinstance(field_type, EnumMetaType):
+                    bit_buffer.write(field_type.type, value.value, active_field.bits)
+                else:
+                    bit_buffer.write(field_type, value, active_field.bits)
+                bit_buffer.flush()
+            else:
+                field_type._write(stream, value)
+            
+            written = stream.tell() - start_pos
 
-            # Skip empty values
-            if (value := getattr(data, field.name)) is None:
-                continue
+        if cls.__align__:
+            align_pad = (-written) & (cls.alignment - 1)
+            stream.write(b"\x00" * align_pad)
+            written += align_pad
 
-            # We have a value, write it
-            field.type._write(stream, value)
-            break
-
-        # If we haven't written anything yet and we initially skipped an anonymous struct, write it now
-        if stream.tell() == offset and anonymous_struct:
-            anonymous_struct._write(stream, data)
-
-        # If we haven't filled the union size yet, pad it
-        if remaining := expected_offset - stream.tell():
-            stream.write(b"\x00" * remaining)
-
-        return stream.tell() - offset
+        return written
 
 
 class Union(Structure, metaclass=UnionMetaType):
