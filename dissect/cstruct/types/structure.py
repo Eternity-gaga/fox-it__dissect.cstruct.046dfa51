@@ -529,11 +529,33 @@ class Union(Structure, metaclass=UnionMetaType):
         object.__setattr__(self, "_buf", buf.getvalue())
         self._update()
 
-    def _update(self) -> None:
-        result, sizes = self.__class__._read_fields(io.BytesIO(self._buf))
-        self.__dict__.update(result)
+    def _update(self) ->None:
+        """Update all union fields based on the current underlying bytes."""
+        if not hasattr(self, "_buf"):
+            return
+
+        buf = io.BytesIO(self._buf)
+        result = {}
+        sizes = {}
+
+        for field in self.__class__.__fields__:
+            field_type = self.__class__.cs.resolve(field.type)
+        
+            start = 0
+            if field.offset is not None:
+                start = field.offset
+            
+            buf.seek(start)
+            value = field_type._read(buf, result)
+        
+            sizes[field.name] = buf.tell() - start
+            result[field.name] = value
+
         object.__setattr__(self, "_values", result)
         object.__setattr__(self, "_sizes", sizes)
+    
+        if hasattr(self, "_proxify"):
+            self._proxify()
 
     def _proxify(self) -> None:
         def _proxy_structure(value: Structure) -> None:
