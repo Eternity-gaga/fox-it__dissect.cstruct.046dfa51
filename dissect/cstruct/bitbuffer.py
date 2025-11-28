@@ -10,12 +10,12 @@ class BitBuffer:
     """Implements a bit buffer that can read and write bit fields."""
 
     def __init__(self, stream: BinaryIO, endian: str):
+        """TODO: Implement this function"""
         self.stream = stream
         self.endian = endian
-
-        self._type = None
         self._buffer = 0
         self._remaining = 0
+        self._type = None
 
     def read(self, field_type: BaseType, bits: int) -> int:
         if self._remaining == 0 or self._type != field_type:
