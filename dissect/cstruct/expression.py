@@ -14,140 +14,128 @@ HEXBIN_SUFFIX = {"x", "X", "b", "B"}
 
 class ExpressionTokenizer:
     def __init__(self, expression: str):
+        """Initialize the tokenizer with the expression to parse."""
         self.expression = expression
         self.pos = 0
+        self.current_token = None
         self.tokens = []
 
-    def equal(self, token: str, expected: str | set[str]) -> bool:
-        if isinstance(expected, set):
-            return token in expected
-        else:
+    def equal(self, token: str, expected: (str | set[str])) -> bool:
+        """Check if token matches expected value or is in expected set."""
+        if isinstance(expected, str):
             return token == expected
+        return token in expected
 
     def alnum(self, token: str) -> bool:
-        return token.isalnum()
+        """Check if token is alphanumeric."""
+        return token.isalnum() or token == '_'
 
     def alpha(self, token: str) -> bool:
-        return token.isalpha()
+        """Check if token is alphabetic."""
+        return token.isalpha() or token == '_'
 
     def digit(self, token: str) -> bool:
+        """Check if token is a digit."""
         return token.isdigit()
 
     def hexdigit(self, token: str) -> bool:
-        return token in string.hexdigits
+        """Check if token is a hexadecimal digit."""
+        return token.lower() in '0123456789abcdef'
 
     def operator(self, token: str) -> bool:
-        return token in {"*", "/", "+", "-", "%", "&", "^", "|", "(", ")", "~"}
+        """Check if token is an operator."""
+        return token in {'|', '^', '&', '<<', '>>', '+', '-', '*', '/', '%', '~', '(', ')'}
 
-    def match(
-        self,
-        func: Callable[[str], bool] | None = None,
-        expected: str | None = None,
-        consume: bool = True,
-        append: bool = True,
-    ) -> bool:
+    def match(self, func: (Callable[[str], bool] | None) = None, expected: (
+            str | None) = None, consume: bool = True, append: bool = True) -> bool:
+        """Check if current token matches criteria and optionally consume it."""
         if self.eol():
             return False
 
-        token = self.get_token()
+        token = self.expression[self.pos]
+        matched = False
 
-        if expected and self.equal(token, expected):
+        if func is not None:
+            matched = func(token)
+        elif expected is not None:
+            matched = self.equal(token, expected)
+
+        if matched and consume:
+            self.consume()
             if append:
                 self.tokens.append(token)
-            if consume:
-                self.consume()
-            return True
 
-        if func and func(token):
-            if append:
-                self.tokens.append(token)
-            if consume:
-                self.consume()
-            return True
-
-        return False
+        return matched
 
     def consume(self) -> None:
-        self.pos += 1
+        """Advance to the next character in the expression."""
+        if not self.eol():
+            self.pos += 1
 
     def eol(self) -> bool:
+        """Check if we've reached the end of the expression."""
         return self.pos >= len(self.expression)
 
     def get_token(self) -> str:
+        """Get the current token without consuming it."""
         if self.eol():
-            raise ExpressionTokenizerError(f"Out of bounds index: {self.pos}, length: {len(self.expression)}")
+            return ''
         return self.expression[self.pos]
 
     def tokenize(self) -> list[str]:
-        token = ""
-
-        # Loop over expression runs in linear time
+        """Tokenize the expression into a list of tokens."""
         while not self.eol():
-            # If token is a single character operand add it to tokens
-            if self.match(self.operator):
-                continue
+            current = self.get_token()
 
-            # If token is a single digit, keep looping over expression and build the number
-            elif self.match(self.digit, consume=False, append=False):
-                token += self.get_token()
+            # Skip whitespace
+            if current.isspace():
                 self.consume()
-
-                # Support for binary and hexadecimal notation
-                if self.match(expected=HEXBIN_SUFFIX, consume=False, append=False):
-                    token += self.get_token()
-                    self.consume()
-
-                while self.match(self.hexdigit, consume=False, append=False):
-                    token += self.get_token()
-                    self.consume()
-                    if self.eol():
-                        break
-
-                # Checks for suffixes in numbers
-                if self.match(expected={"u", "U"}, consume=False, append=False):
-                    self.consume()
-                    self.match(expected={"l", "L"}, append=False)
-                    self.match(expected={"l", "L"}, append=False)
-
-                elif self.match(expected={"l", "L"}, append=False):
-                    self.match(expected={"l", "L"}, append=False)
-                    self.match(expected={"u", "U"}, append=False)
-                else:
-                    pass
-
-                # Number cannot end on x or b in the case of binary or hexadecimal notation
-                if len(token) == 2 and token[-1] in HEXBIN_SUFFIX:
-                    raise ExpressionTokenizerError("Invalid binary or hex notation")
-
-                if len(token) > 1 and token[0] == "0" and token[1] not in HEXBIN_SUFFIX:
-                    token = token[:1] + "o" + token[1:]
-                self.tokens.append(token)
-                token = ""
-
-            # If token is alpha or underscore we need to build the identifier
-            elif self.match(self.alpha, consume=False, append=False) or self.match(
-                expected="_", consume=False, append=False
-            ):
-                while self.match(self.alnum, consume=False, append=False) or self.match(
-                    expected="_", consume=False, append=False
-                ):
-                    token += self.get_token()
-                    self.consume()
-                    if self.eol():
-                        break
-                self.tokens.append(token)
-                token = ""
-            # If token is length 2 operand make sure next character is part of length 2 operand append to tokens
-            elif self.match(expected=">", append=False) and self.match(expected=">", append=False):
-                self.tokens.append(">>")
-            elif self.match(expected="<", append=False) and self.match(expected="<", append=False):
-                self.tokens.append("<<")
-            elif self.match(expected={" ", "\t"}, append=False):
                 continue
-            else:
-                raise ExpressionTokenizerError(
-                    f"Tokenizer does not recognize following token '{self.expression[self.pos]}'"
-                )
+
+            # Handle numbers (decimal, hex, binary)
+            if self.digit(current):
+                num = []
+                while not self.eol() and (self.digit(current) or current.lower() in HEXBIN_SUFFIX or current in {'x', 'X', 'b', 'B', 'o', 'O'}):
+                    num.append(current)
+                    self.consume()
+                    if not self.eol():
+                        current = self.get_token()
+                    else:
+                        break
+                self.tokens.append(''.join(num))
+                continue
+
+            # Handle operators
+            if self.operator(current):
+                # Handle multi-character operators (<< and >>)
+                if current in {'<', '>'}:
+                    next_pos = self.pos + 1
+                    if next_pos < len(self.expression) and self.expression[next_pos] == current:
+                        self.tokens.append(current * 2)
+                        self.consume()
+                        self.consume()
+                        continue
+                self.tokens.append(current)
+                self.consume()
+                continue
+
+            # Handle identifiers
+            if self.alpha(current):
+                ident = []
+                while not self.eol() and self.alnum(current):
+                    ident.append(current)
+                    self.consume()
+                    if not self.eol():
+                        current = self.get_token()
+                    else:
+                        break
+                self.tokens.append(''.join(ident))
+                continue
+
+            # Handle anything else as a single character token
+            self.tokens.append(current)
+            self.consume()
+
         return self.tokens
 
 
