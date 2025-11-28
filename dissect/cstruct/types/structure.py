@@ -468,37 +468,37 @@ class UnionMetaType(StructureMetaType):
         return obj
 
     def _write(cls, stream: BinaryIO, data: Union) -> int:
-        offset = stream.tell()
-        expected_offset = offset + len(cls)
-
-        # Sort by largest field
-        fields = sorted(cls.__fields__, key=lambda e: len(e.type), reverse=True)
-        anonymous_struct = False
-
-        # Try to write by largest field
-        for field in fields:
-            if isinstance(field.type, StructureMetaType) and field.type.__anonymous__:
-                # Prefer to write regular fields initially
-                anonymous_struct = field.type
-                continue
-
-            # Skip empty values
-            if (value := getattr(data, field.name)) is None:
-                continue
-
-            # We have a value, write it
-            field.type._write(stream, value)
-            break
-
-        # If we haven't written anything yet and we initially skipped an anonymous struct, write it now
-        if stream.tell() == offset and anonymous_struct:
-            anonymous_struct._write(stream, data)
-
-        # If we haven't filled the union size yet, pad it
-        if remaining := expected_offset - stream.tell():
-            stream.write(b"\x00" * remaining)
-
-        return stream.tell() - offset
+        """Write union data to stream.
+    
+        Args:
+            stream: Binary stream to write to
+            data: Union instance to write
+        
+        Returns:
+            Number of bytes written
+        """
+        if cls.size is None:
+            # Dynamic size - create buffer large enough for all fields
+            buf = io.BytesIO()
+            for field in cls.__fields__:
+                field_buf = io.BytesIO()
+                field_type = cls.cs.resolve(field.type)
+                field_type._write(field_buf, getattr(data, field.name))
+                if len(field_buf.getvalue()) > buf.tell():
+                    buf.write(field_buf.getvalue())
+        else:
+            # Fixed size - create buffer of union size
+            buf = io.BytesIO(b"\x00" * cls.size)
+            for field in cls.__fields__:
+                if field.offset is not None:
+                    buf.seek(field.offset)
+                field_type = cls.cs.resolve(field.type)
+                field_type._write(buf, getattr(data, field.name))
+    
+        # Write the final buffer to the stream
+        result = buf.getvalue()
+        stream.write(result)
+        return len(result)
 
 
 class Union(Structure, metaclass=UnionMetaType):
