@@ -171,8 +171,9 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
         if isinstance(other, Enum):
             other = other.value
 
-        return self.value == other
-
+    def __ne__(self, value: int | Enum) -> bool:
+        """TODO: Implement this function"""
+        return not self.__eq__(value)
     def __ne__(self, value: int | Enum) -> bool:
         return not self.__eq__(value)
 
