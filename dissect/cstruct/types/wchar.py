@@ -20,8 +20,10 @@ class WcharArray(str, BaseType, metaclass=ArrayMetaType):
         return stream.write(data.encode(Wchar.__encoding_map__[cls.cs.endian]))
 
     @classmethod
-    def default(cls) -> WcharArray:
-        return type.__call__(cls, "\x00" * (0 if cls.dynamic or cls.null_terminated else cls.num_entries))
+    def default(cls) ->WcharArray:
+        """TODO: Implement this function"""
+        value = "\x00" if cls.null_terminated else ""
+        return type.__call__(cls, value)
 
 
 class Wchar(str, BaseType):
