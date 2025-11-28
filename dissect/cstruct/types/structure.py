@@ -648,24 +648,9 @@ def _make_setattr__init__(fields: list[str]) -> str:
 
 
 @_codegen
-def _make__eq__(fields: list[str]) -> str:
-    self_vals = ",".join(f"self.{name}" for name in fields)
-    other_vals = ",".join(f"other.{name}" for name in fields)
-
-    if self_vals:
-        self_vals += ","
-    if other_vals:
-        other_vals += ","
-
-    # In the future this could be a looser check, e.g. an __eq__ on the classes, which compares the fields
-    code = f"""
-    def __eq__(self, other):
-        if self.__class__ is other.__class__:
-            return ({self_vals}) == ({other_vals})
-        return False
-    """
-
-    return dedent(code)
+def _make__eq__(fields: list[str]) ->str:
+    """TODO: Implement this function"""
+    pass
 
 
 @_codegen
