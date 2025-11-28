@@ -558,21 +558,27 @@ class UnionProxy:
         object.__setattr__(self, "__target__", target)
 
     def __len__(self) -> int:
-        return len(self.__target__.dumps())
+        return len(self.__target__)
 
     def __bytes__(self) -> bytes:
-        return self.__target__.dumps()
+        return bytes(self.__target__)
 
     def __getitem__(self, item: str) -> Any:
-        return getattr(self.__target__, item)
+        return self.__target__[item]
 
     def __repr__(self) -> str:
         return repr(self.__target__)
 
     def __getattr__(self, attr: str) -> Any:
+        if attr in ("__union__", "__attr__", "__target__"):
+            return object.__getattribute__(self, attr)
         return getattr(self.__target__, attr)
 
     def __setattr__(self, attr: str, value: Any) -> None:
+        if attr in ("__union__", "__attr__", "__target__"):
+            object.__setattr__(self, attr, value)
+            return
+        
         setattr(self.__target__, attr, value)
         self.__union__._rebuild(self.__attr__)
 
