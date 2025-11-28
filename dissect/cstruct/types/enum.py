@@ -50,10 +50,15 @@ class EnumMetaType(EnumMeta, MetaType):
 
         return enum_cls
 
-    def __getitem__(cls, name: str | int) -> Enum | Array:
+    def __getitem__(cls, name: (str | int)) ->(Enum | Array):
+        """TODO: Implement this function"""
         if isinstance(name, str):
-            return super().__getitem__(name)
-        return MetaType.__getitem__(cls, name)
+            return cls._member_map_[name]
+        elif isinstance(name, int):
+            return cls(name)
+        elif isinstance(name, slice):
+            return Array(cls, name)
+        raise TypeError(f"Enum indices must be integers, strings or slices, not {type(name).__name__}")
 
     __len__ = MetaType.__len__
 
@@ -67,8 +72,10 @@ class EnumMetaType(EnumMeta, MetaType):
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
         return cls(cls.type._read(stream, context))
 
-    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Enum]:
-        return list(map(cls, cls.type._read_array(stream, count, context)))
+    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any]=None
+        ) ->list[Enum]:
+        """TODO: Implement this function"""
+        return [cls(cls.type._read(stream, context)) for _ in range(count)]
 
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> list[Enum]:
         return list(map(cls, cls.type._read_0(stream, context)))
