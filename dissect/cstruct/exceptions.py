@@ -2,7 +2,7 @@ class Error(Exception):
     pass
 
 
-class ParserError(Error):
+class ParserError(Exception):
     pass
 
 
