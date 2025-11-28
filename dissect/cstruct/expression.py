@@ -196,8 +196,8 @@ class Expression:
         self.queue = []
 
     def __repr__(self) -> str:
-        return self.expression
-
+        """Return official string representation of the Expression object."""
+        return f"<Expression expression='{self.expression}' tokens={self.tokens}>"
     def precedence(self, o1: str, o2: str) -> bool:
         return self.precedence_levels[o1] >= self.precedence_levels[o2]
 
