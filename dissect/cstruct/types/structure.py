@@ -573,8 +573,12 @@ class UnionProxy:
         return getattr(self.__target__, attr)
 
     def __setattr__(self, attr: str, value: Any) -> None:
-        setattr(self.__target__, attr, value)
-        self.__union__._rebuild(self.__attr__)
+        """Set an attribute on the proxied structure and update the union."""
+        if attr in self.__target__.__class__.fields:
+            setattr(self.__target__, attr, value)
+            self.__union__._rebuild(self.__attr__)
+        else:
+            object.__setattr__(self, attr, value)
 
 
 def attrsetter(path: str) -> Callable[[Any], Any]:
