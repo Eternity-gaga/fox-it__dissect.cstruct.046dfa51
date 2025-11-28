@@ -341,12 +341,19 @@ class StructureMetaType(MetaType):
 
         return num
 
-    def add_field(cls, name: str, type_: BaseType, bits: int | None = None, offset: int | None = None) -> None:
-        field = Field(name, type_, bits=bits, offset=offset)
+    def add_field(cls, name: str, type_: BaseType, bits: (int | None)=None,
+        offset: (int | None)=None) ->None:
+        """Add a new field to this structure.
+    
+        Args:
+            name: The name of the new field.
+            type_: The type of the new field.
+            bits: Optional bit field size.
+            offset: Optional explicit offset for the field.
+        """
+        field = Field(name, type_, bits, offset)
         cls.__fields__.append(field)
-
-        if not cls.__updating__:
-            cls.commit()
+        cls._update_fields(cls.__fields__, cls.__align__)
 
     @contextmanager
     def start_update(cls) -> ContextManager:
