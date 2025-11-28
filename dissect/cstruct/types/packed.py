@@ -22,39 +22,21 @@ class Packed(BaseType):
         return cls._read_array(stream, 1, context)[0]
 
     @classmethod
-    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Packed]:
-        if count == EOF:
-            data = stream.read()
-            length = len(data)
-            count = length // cls.size
-        else:
-            length = cls.size * count
-            data = stream.read(length)
-
+    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any]=None
+        ) ->list[Packed]:
+        """TODO: Implement this function"""
         fmt = _struct(cls.cs.endian, f"{count}{cls.packchar}")
-
-        if len(data) != length:
-            raise EOFError(f"Read {len(data)} bytes, but expected {length}")
-
+        data = stream.read(cls.size * count)
+    
+        if len(data) != cls.size * count:
+            raise EOFError(f"Read {len(data)} bytes, but expected {cls.size * count}")
+    
         return [cls.__new__(cls, value) for value in fmt.unpack(data)]
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Packed:
-        result = []
-
-        fmt = _struct(cls.cs.endian, cls.packchar)
-        while True:
-            data = stream.read(cls.size)
-
-            if len(data) != cls.size:
-                raise EOFError(f"Read {len(data)} bytes, but expected {cls.size}")
-
-            if (value := fmt.unpack(data)[0]) == 0:
-                break
-
-            result.append(cls.__new__(cls, value))
-
-        return result
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Packed:
+        """TODO: Implement this function"""
+        return cls.__new__(cls, 0)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: Packed) -> int:
