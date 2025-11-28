@@ -419,30 +419,25 @@ class UnionMetaType(StructureMetaType):
 
         return size, alignment
 
-    def _read_fields(cls, stream: BinaryIO, context: dict[str, Any] = None) -> tuple[dict[str, Any], dict[str, int]]:
+    def _read_fields(cls, stream: BinaryIO, context: dict[str, Any]=None) ->tuple[
+        dict[str, Any], dict[str, int]]:
+        """Read all fields of a union from a stream and return their values and sizes."""
         result = {}
         sizes = {}
-
-        if cls.size is None:
-            offset = stream.tell()
-            buf = stream
-        else:
-            offset = 0
-            buf = io.BytesIO(stream.read(cls.size))
-
+        start_pos = stream.tell()
+    
         for field in cls.__fields__:
+            stream.seek(start_pos)
             field_type = cls.cs.resolve(field.type)
-
-            start = 0
-            if field.offset is not None:
-                start = field.offset
-
-            buf.seek(offset + start)
-            value = field_type._read(buf, result)
-
-            sizes[field.name] = buf.tell() - start
-            result[field.name] = value
-
+        
+            offset = stream.tell()
+            value = field_type._read(stream, context)
+            size = stream.tell() - offset
+        
+            if field.name:
+                result[field.name] = value
+                sizes[field.name] = size
+    
         return result, sizes
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Union:
