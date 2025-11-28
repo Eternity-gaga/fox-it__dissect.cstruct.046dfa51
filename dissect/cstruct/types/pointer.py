@@ -44,7 +44,8 @@ class Pointer(int, BaseType):
     def __floordiv__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__floordiv__(self, other), self._stream, self._context)
 
-    def __mod__(self, other: int) -> Pointer:
+    def __mod__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__mod__(self, other), self._stream, self._context)
 
     def __pow__(self, other: int) -> Pointer:

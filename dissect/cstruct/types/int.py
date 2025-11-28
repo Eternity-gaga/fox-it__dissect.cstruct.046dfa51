@@ -12,13 +12,13 @@ class Int(int, BaseType):
     signed: bool
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Int:
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Int:
+        """TODO: Implement this function"""
         data = stream.read(cls.size)
-
         if len(data) != cls.size:
-            raise EOFError(f"Read {len(data)} bytes, but expected {cls.size}")
-
-        return cls.from_bytes(data, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
+            raise EOFError(f"Expected {cls.size} bytes, got {len(data)} bytes")
+        value = int.from_bytes(data, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
+        return cls(value)
 
     @classmethod
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Int:
@@ -33,5 +33,8 @@ class Int(int, BaseType):
         return result
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
-        return stream.write(data.to_bytes(cls.size, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed))
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """TODO: Implement this function"""
+        bytes_data = data.to_bytes(cls.size, ENDIANNESS_MAP[cls.cs.endian], signed=cls.signed)
+        stream.write(bytes_data)
+        return cls.size
