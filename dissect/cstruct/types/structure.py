@@ -570,7 +570,11 @@ class UnionProxy:
         return repr(self.__target__)
 
     def __getattr__(self, attr: str) -> Any:
-        return getattr(self.__target__, attr)
+        """Delegate attribute access to the target structure."""
+        try:
+            return getattr(self.__target__, attr)
+        except AttributeError:
+            raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{attr}'")
 
     def __setattr__(self, attr: str, value: Any) -> None:
         setattr(self.__target__, attr, value)
