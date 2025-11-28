@@ -62,22 +62,22 @@ c_secd.load(cdef, compiled=True)
 
 
 class SecurityDescriptor:
-    def __init__(self, fh):
-        self.fh = fh
-        self.descriptor = c_secd.SECURITY_DESCRIPTOR(fh)
 
-        self.owner_sid = b""
-        self.group_sid = b""
-        self.sacl = b""
-        self.dacl = b""
+    def __init__(self, fh):
+        """TODO: Implement this function"""
+        self.descriptor = c_secd.SECURITY_DESCRIPTOR(fh)
+        self.owner_sid = None
+        self.group_sid = None
+        self.sacl = None
+        self.dacl = None
 
         if self.descriptor.OffsetOwner != 0:
             fh.seek(self.descriptor.OffsetOwner)
-            self.owner_sid = LdapSid(fh=fh)
+            self.owner_sid = LdapSid(fh)
 
         if self.descriptor.OffsetGroup != 0:
             fh.seek(self.descriptor.OffsetGroup)
-            self.group_sid = LdapSid(fh=fh)
+            self.group_sid = LdapSid(fh)
 
         if self.descriptor.OffsetSacl != 0:
             fh.seek(self.descriptor.OffsetSacl)
@@ -97,9 +97,19 @@ class LdapSid:
             self.ldap_sid = in_obj
 
     def __repr__(self):
-        authority = bytearray(self.ldap_sid.IdentifierAuthority.Value)[5]
-        sub_authority = "-".join(f"{v}" for v in self.ldap_sid.SubAuthority)
-        return f"S-{self.ldap_sid.Revision}-{authority}-{sub_authority}"
+        """TODO: Implement this function"""
+        # Convert the 6-byte IdentifierAuthority to a big-endian integer
+        identifier_auth = int.from_bytes(self.ldap_sid.IdentifierAuthority.Value, byteorder='big')
+    
+        # Start building the SID string
+        sid_parts = ["S", "1", str(identifier_auth)]
+    
+        # Add all sub-authorities
+        for sub_auth in self.ldap_sid.SubAuthority:
+            sid_parts.append(str(sub_auth))
+    
+        # Join all parts with hyphens
+        return "-".join(sid_parts)
 
 class ACL:
     def __init__(self, fh):
