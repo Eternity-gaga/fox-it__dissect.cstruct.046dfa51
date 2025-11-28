@@ -61,5 +61,8 @@ class Packed(BaseType):
         return stream.write(_struct(cls.cs.endian, cls.packchar).pack(data))
 
     @classmethod
-    def _write_array(cls, stream: BinaryIO, data: list[Packed]) -> int:
-        return stream.write(_struct(cls.cs.endian, f"{len(data)}{cls.packchar}").pack(*data))
+    def _write_array(cls, stream: BinaryIO, data: list[Packed]) ->int:
+        """TODO: Implement this function"""
+        fmt = _struct(cls.cs.endian, f"{len(data)}{cls.packchar}")
+        packed = fmt.pack(*data)
+        return stream.write(packed)
