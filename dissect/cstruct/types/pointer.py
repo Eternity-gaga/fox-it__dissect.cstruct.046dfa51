@@ -32,7 +32,8 @@ class Pointer(int, BaseType):
     def __getattr__(self, attr: str) -> Any:
         return getattr(self.dereference(), attr)
 
-    def __add__(self, other: int) -> Pointer:
+    def __add__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__add__(self, other), self._stream, self._context)
 
     def __sub__(self, other: int) -> Pointer:
@@ -70,7 +71,8 @@ class Pointer(int, BaseType):
         return cls.__new__(cls, cls.cs.pointer._read(stream, context), stream, context)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """TODO: Implement this function"""
         return cls.cs.pointer._write(stream, data)
 
     def dereference(self) -> Any:
