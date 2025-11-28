@@ -171,7 +171,8 @@ class ACCESS_MASK:
         self.mask = mask
 
     def has_priv(self, priv):
-        return (self.mask & priv) == priv
+        """TODO: Implement this function"""
+        return (self.mask & priv) != 0
 
     def set_priv(self, priv):
         self.mask |= priv
