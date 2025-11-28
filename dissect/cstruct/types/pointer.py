@@ -73,23 +73,16 @@ class Pointer(int, BaseType):
     def _write(cls, stream: BinaryIO, data: int) -> int:
         return cls.cs.pointer._write(stream, data)
 
-    def dereference(self) -> Any:
-        if self == 0:
-            raise NullPointerDereference()
-
-        if self._value is None and not issubclass(self.type, Void):
-            # Read current position of file read/write pointer
-            position = self._stream.tell()
-            # Reposition the file read/write pointer
-            self._stream.seek(self)
-
-            if issubclass(self.type, Char):
-                # this makes the assumption that a char pointer is a null-terminated string
-                value = self.type._read_0(self._stream, self._context)
+    def dereference(self) ->Any:
+        """TODO: Implement this function"""
+        if not self:
+            raise NullPointerDereference("Attempt to dereference NULL pointer")
+    
+        if self._value is None:
+            if isinstance(self.type, Void):
+                self._value = self
             else:
-                value = self.type._read(self._stream, self._context)
-
-            self._stream.seek(position)
-            self._value = value
-
+                self._stream.seek(self)
+                self._value = self.type._read(self._stream, self._context)
+    
         return self._value
