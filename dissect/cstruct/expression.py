@@ -33,7 +33,8 @@ class ExpressionTokenizer:
     def digit(self, token: str) -> bool:
         return token.isdigit()
 
-    def hexdigit(self, token: str) -> bool:
+    def hexdigit(self, token: str) ->bool:
+        """TODO: Implement this function"""
         return token in string.hexdigits
 
     def operator(self, token: str) -> bool:
