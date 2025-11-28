@@ -35,7 +35,8 @@ class Pointer(int, BaseType):
     def __add__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__add__(self, other), self._stream, self._context)
 
-    def __sub__(self, other: int) -> Pointer:
+    def __sub__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__sub__(self, other), self._stream, self._context)
 
     def __mul__(self, other: int) -> Pointer:
@@ -66,8 +67,10 @@ class Pointer(int, BaseType):
         return type.__call__(self.__class__, int.__or__(self, other), self._stream, self._context)
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Pointer:
-        return cls.__new__(cls, cls.cs.pointer._read(stream, context), stream, context)
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Pointer:
+        """TODO: Implement this function"""
+        value = cls.cs.pointer._read(stream, context)
+        return cls(value, stream, context)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: int) -> int:
