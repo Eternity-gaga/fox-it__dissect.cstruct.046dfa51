@@ -70,7 +70,8 @@ class Pointer(int, BaseType):
         return cls.__new__(cls, cls.cs.pointer._read(stream, context), stream, context)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: int) -> int:
+    def _write(cls, stream: BinaryIO, data: int) ->int:
+        """TODO: Implement this function"""
         return cls.cs.pointer._write(stream, data)
 
     def dereference(self) -> Any:
