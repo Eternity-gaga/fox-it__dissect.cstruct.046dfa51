@@ -357,11 +357,14 @@ class StructureMetaType(MetaType):
             cls.commit()
             cls.__updating__ = False
 
-    def commit(cls) -> None:
-        classdict = cls._update_fields(cls.__fields__, cls.__align__)
+    def commit(cls) ->None:
+        """Update the class attributes after field modifications."""
+        if not hasattr(cls, "__fields__"):
+            return
 
-        for key, value in classdict.items():
-            setattr(cls, key, value)
+        classdict = cls._update_fields(cls.__fields__, align=cls.__align__)
+        for k, v in classdict.items():
+            setattr(cls, k, v)
 
 
 class Structure(BaseType, metaclass=StructureMetaType):
