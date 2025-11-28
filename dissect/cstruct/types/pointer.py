@@ -23,8 +23,17 @@ class Pointer(int, BaseType):
         obj._value = None
         return obj
 
-    def __repr__(self) -> str:
-        return f"<{self.type.__name__}* @ {self:#x}>"
+    def __repr__(self) ->str:
+        """TODO: Implement this function"""
+        addr = hex(self)
+        type_name = self.type.__name__ if hasattr(self, 'type') else 'unknown'
+    
+        if self == 0:
+            return f"Pointer(0x0)"
+    
+        if self._value is not None:
+            return f"Pointer({addr}, type={type_name}, value={repr(self._value)})"
+        return f"Pointer({addr}, type={type_name})"
 
     def __str__(self) -> str:
         return str(self.dereference())
@@ -50,7 +59,8 @@ class Pointer(int, BaseType):
     def __pow__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__pow__(self, other), self._stream, self._context)
 
-    def __lshift__(self, other: int) -> Pointer:
+    def __lshift__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__lshift__(self, other), self._stream, self._context)
 
     def __rshift__(self, other: int) -> Pointer:
@@ -66,8 +76,10 @@ class Pointer(int, BaseType):
         return type.__call__(self.__class__, int.__or__(self, other), self._stream, self._context)
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Pointer:
-        return cls.__new__(cls, cls.cs.pointer._read(stream, context), stream, context)
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Pointer:
+        """TODO: Implement this function"""
+        value = cls.cs.pointer._read(stream, context)
+        return cls(value, stream, context)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: int) -> int:
