@@ -54,22 +54,13 @@ class StructureMetaType(MetaType):
         return super().__new__(metacls, name, bases, classdict)
 
     def __call__(cls, *args, **kwargs) -> Structure:
-        if (
-            cls.__fields__
-            and len(args) == len(cls.__fields__) == 1
-            and isinstance(args[0], bytes)
-            and issubclass(cls.__fields__[0].type, bytes)
-            and len(args[0]) == cls.__fields__[0].type.size
-        ):
-            # Shortcut for single char/bytes type
-            return type.__call__(cls, *args, **kwargs)
-        elif not args and not kwargs:
-            obj = cls(**{field.name: field.type.default() for field in cls.__fields__})
-            object.__setattr__(obj, "_values", {})
-            object.__setattr__(obj, "_sizes", {})
-            return obj
-
-        return super().__call__(*args, **kwargs)
+        """Create and initialize a new structure instance."""
+        obj = super().__call__(*args, **kwargs)
+        if kwargs:
+            # Initialize the structure with the provided values
+            obj._values = kwargs
+            obj._sizes = {k: len(v) if hasattr(v, '__len__') else 0 for k, v in kwargs.items()}
+        return obj
 
     def _update_fields(cls, fields: list[Field], align: bool = False, classdict: dict[str, Any] | None = None) -> None:
         classdict = classdict or {}
