@@ -76,9 +76,10 @@ class EnumMetaType(EnumMeta, MetaType):
     def _write(cls, stream: BinaryIO, data: Enum) -> int:
         return cls.type._write(stream, data.value)
 
-    def _write_array(cls, stream: BinaryIO, array: list[Enum]) -> int:
-        data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
-        return cls.type._write_array(stream, data)
+    def _write_array(cls, stream: BinaryIO, array: list[Enum]) ->int:
+        """TODO: Implement this function"""
+        values = [enum.value for enum in array]
+        return cls.type._write_array(stream, values)
 
     def _write_0(cls, stream: BinaryIO, array: list[BaseType]) -> int:
         data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
@@ -171,8 +172,9 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
         if isinstance(other, Enum):
             other = other.value
 
-        return self.value == other
-
+    def __ne__(self, value: int | Enum) -> bool:
+        """TODO: Implement this function"""
+        return not self.__eq__(value)
     def __ne__(self, value: int | Enum) -> bool:
         return not self.__eq__(value)
 
