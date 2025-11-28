@@ -73,7 +73,8 @@ class EnumMetaType(EnumMeta, MetaType):
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> list[Enum]:
         return list(map(cls, cls.type._read_0(stream, context)))
 
-    def _write(cls, stream: BinaryIO, data: Enum) -> int:
+    def _write(cls, stream: BinaryIO, data: Enum) ->int:
+        """TODO: Implement this function"""
         return cls.type._write(stream, data.value)
 
     def _write_array(cls, stream: BinaryIO, array: list[Enum]) -> int:
