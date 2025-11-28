@@ -50,10 +50,15 @@ class EnumMetaType(EnumMeta, MetaType):
 
         return enum_cls
 
-    def __getitem__(cls, name: str | int) -> Enum | Array:
+    def __getitem__(cls, name: (str | int)) ->(Enum | Array):
+        """TODO: Implement this function"""
         if isinstance(name, str):
-            return super().__getitem__(name)
-        return MetaType.__getitem__(cls, name)
+            return cls._member_map_[name]
+        elif isinstance(name, int):
+            return cls(name)
+        elif isinstance(name, slice):
+            return Array(cls, name)
+        raise TypeError(f"Enum indices must be integers, strings or slices, not {type(name).__name__}")
 
     __len__ = MetaType.__len__
 
