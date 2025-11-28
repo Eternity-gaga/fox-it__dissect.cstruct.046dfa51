@@ -366,25 +366,33 @@ class StructureMetaType(MetaType):
 
 class Structure(BaseType, metaclass=StructureMetaType):
     """Base class for cstruct structure type classes."""
-
     _values: dict[str, Any]
     _sizes: dict[str, int]
 
     def __len__(self) -> int:
-        return len(self.dumps())
+        """Return the size of this structure in bytes."""
+        if self.__class__.dynamic:
+            raise TypeError("Dynamic structures have no fixed size")
+        return self.__class__.size
 
     def __bytes__(self) -> bytes:
-        return self.dumps()
+        """Serialize this structure to bytes."""
+        buf = io.BytesIO()
+        self.__class__._write(buf, self)
+        return buf.getvalue()
 
     def __getitem__(self, item: str) -> Any:
+        """Get a field value by name using dictionary-style access."""
         return getattr(self, item)
 
     def __repr__(self) -> str:
-        values = [
-            f"{k}={hex(self[k]) if (issubclass(f.type, int) and not issubclass(f.type, Pointer)) else repr(self[k])}"
-            for k, f in self.__class__.fields.items()
-        ]
-        return f"<{self.__class__.__name__} {' '.join(values)}>"
+        """Return a string representation of this structure."""
+        fields = []
+        for field in self.__class__.__fields__:
+            if field.name and field.name != "_":
+                value = getattr(self, field.name)
+                fields.append(f"{field.name}={value!r}")
+        return f"<{self.__class__.__name__} {' '.join(fields)}>"
 
 
 class UnionMetaType(StructureMetaType):
