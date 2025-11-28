@@ -14,52 +14,49 @@ def _struct(endian: str, packchar: str) -> Struct:
 
 class Packed(BaseType):
     """Packed type for Python struct (un)packing."""
-
     packchar: str
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Packed:
-        return cls._read_array(stream, 1, context)[0]
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) -> Packed:
+        """Read a single packed value from the stream."""
+        struct = _struct(cls.endian, cls.packchar)
+        data = stream.read(struct.size)
+        if len(data) != struct.size:
+            raise EOF("End of stream reached")
+        return struct.unpack(data)[0]
 
     @classmethod
-    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Packed]:
-        if count == EOF:
-            data = stream.read()
-            length = len(data)
-            count = length // cls.size
-        else:
-            length = cls.size * count
-            data = stream.read(length)
-
-        fmt = _struct(cls.cs.endian, f"{count}{cls.packchar}")
-
-        if len(data) != length:
-            raise EOFError(f"Read {len(data)} bytes, but expected {length}")
-
-        return [cls.__new__(cls, value) for value in fmt.unpack(data)]
+    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any]=None) -> list[Packed]:
+        """Read an array of packed values from the stream."""
+        struct = _struct(cls.endian, cls.packchar)
+        data = stream.read(struct.size * count)
+        if len(data) != struct.size * count:
+            raise EOF("End of stream reached")
+        return list(struct.unpack(data))
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Packed:
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) -> Packed:
+        """Read a null-terminated array of packed values from the stream."""
         result = []
-
-        fmt = _struct(cls.cs.endian, cls.packchar)
+        struct = _struct(cls.endian, cls.packchar)
         while True:
-            data = stream.read(cls.size)
-
-            if len(data) != cls.size:
-                raise EOFError(f"Read {len(data)} bytes, but expected {cls.size}")
-
-            if (value := fmt.unpack(data)[0]) == 0:
+            data = stream.read(struct.size)
+            if len(data) != struct.size:
+                raise EOF("End of stream reached")
+            value = struct.unpack(data)[0]
+            if value == 0:
                 break
-
-            result.append(cls.__new__(cls, value))
-
+            result.append(value)
         return result
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: Packed) -> int:
-        return stream.write(_struct(cls.cs.endian, cls.packchar).pack(data))
+        """Write a single packed value to the stream."""
+        struct = _struct(cls.endian, cls.packchar)
+        return stream.write(struct.pack(data))
 
     @classmethod
     def _write_array(cls, stream: BinaryIO, data: list[Packed]) -> int:
-        return stream.write(_struct(cls.cs.endian, f"{len(data)}{cls.packchar}").pack(*data))
+        """Write an array of packed values to the stream."""
+        struct = _struct(cls.endian, cls.packchar)
+        return stream.write(struct.pack(*data))
