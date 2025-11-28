@@ -65,7 +65,8 @@ class BitBuffer:
         self._remaining = 0
         self._buffer = 0
 
-    def reset(self) -> None:
+    def reset(self) ->None:
+        """Reset the bit buffer to its initial state"""
         self._type = None
         self._buffer = 0
         self._remaining = 0
