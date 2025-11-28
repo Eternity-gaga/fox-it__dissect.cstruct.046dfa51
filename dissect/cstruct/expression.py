@@ -19,10 +19,10 @@ class ExpressionTokenizer:
         self.tokens = []
 
     def equal(self, token: str, expected: str | set[str]) -> bool:
-        if isinstance(expected, set):
-            return token in expected
-        else:
+        """Check if token matches expected value(s)."""
+        if isinstance(expected, str):
             return token == expected
+        return token in expected
 
     def alnum(self, token: str) -> bool:
         return token.isalnum()
