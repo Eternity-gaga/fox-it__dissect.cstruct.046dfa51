@@ -102,14 +102,20 @@ class LdapSid:
         return f"S-{self.ldap_sid.Revision}-{authority}-{sub_authority}"
 
 class ACL:
+
     def __init__(self, fh):
+        """TODO: Implement this function"""
         self.fh = fh
         self.acl = c_secd.ACL(fh)
         self.aces = []
-
-        buf = BytesIO(self.acl.Data)
-        for i in range(self.acl.AceCount):
-            self.aces.append(ACE(buf))
+        
+        # The ACL data starts after the 8-byte header
+        ace_data = BytesIO(self.acl.Data)
+        
+        # Parse each ACE in the ACL
+        for _ in range(self.acl.AceCount):
+            ace = ACE(ace_data)
+            self.aces.append(ace)
 
 
 class ACCESS_ALLOWED_ACE:

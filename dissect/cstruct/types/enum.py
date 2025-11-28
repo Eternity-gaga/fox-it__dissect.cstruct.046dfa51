@@ -59,9 +59,12 @@ class EnumMetaType(EnumMeta, MetaType):
 
     if not PY_312:
         # Backport __contains__ from CPython 3.12
-        def __contains__(cls, value: Any) -> bool:
+        def __contains__(cls, value: Any) ->bool:
+            """TODO: Implement this function"""
             if isinstance(value, cls):
                 return True
+            if not isinstance(value, int):
+                return False
             return value in cls._value2member_map_
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
