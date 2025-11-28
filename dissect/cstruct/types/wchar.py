@@ -10,18 +10,21 @@ class WcharArray(str, BaseType, metaclass=ArrayMetaType):
     """Wide-character array type for reading and writing UTF-16 strings."""
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> WcharArray:
-        return type.__call__(cls, ArrayMetaType._read(cls, stream, context))
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None
+        ) ->WcharArray:
+        """Read a wide-character array from a stream."""
+        count = cls.count if hasattr(cls, 'count') else EOF
+        return Wchar._read_array(stream, count, context)
 
     @classmethod
-    def _write(cls, stream: BinaryIO, data: str) -> int:
-        if cls.null_terminated:
-            data += "\x00"
-        return stream.write(data.encode(Wchar.__encoding_map__[cls.cs.endian]))
+    def _write(cls, stream: BinaryIO, data: str) ->int:
+        """Write a wide-character array to a stream."""
+        return Wchar._write(stream, data)
 
     @classmethod
-    def default(cls) -> WcharArray:
-        return type.__call__(cls, "\x00" * (0 if cls.dynamic or cls.null_terminated else cls.num_entries))
+    def default(cls) ->WcharArray:
+        """Return default wide-character array value (empty string)."""
+        return type.__call__(cls, "")
 
 
 class Wchar(str, BaseType):
@@ -56,19 +59,24 @@ class Wchar(str, BaseType):
         return type.__call__(cls, data.decode(cls.__encoding_map__[cls.cs.endian]))
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Wchar:
-        buf = []
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Wchar:
+        """TODO: Implement this function"""
+        encoding = cls.__encoding_map__[cls.cs.endian]
+        buffer = bytearray()
+    
         while True:
-            point = stream.read(2)
-            if (bytes_read := len(point)) != 2:
-                raise EOFError(f"Read {bytes_read} bytes, but expected 2")
-
-            if point == b"\x00\x00":
+            # Read 2 bytes at a time (UTF-16 character)
+            char_bytes = stream.read(2)
+            if not char_bytes or len(char_bytes) != 2:
+                raise EOFError("Unexpected EOF while reading null-terminated string")
+        
+            # Check for null terminator (two zero bytes)
+            if char_bytes == b'\x00\x00':
                 break
-
-            buf.append(point)
-
-        return type.__call__(cls, b"".join(buf).decode(cls.__encoding_map__[cls.cs.endian]))
+            
+            buffer.extend(char_bytes)
+    
+        return type.__call__(cls, buffer.decode(encoding))
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: str) -> int:
