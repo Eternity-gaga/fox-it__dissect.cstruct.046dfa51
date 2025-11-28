@@ -14,6 +14,7 @@ HEXBIN_SUFFIX = {"x", "X", "b", "B"}
 
 class ExpressionTokenizer:
     def __init__(self, expression: str):
+        """Initialize the expression tokenizer with the given expression string"""
         self.expression = expression
         self.pos = 0
         self.tokens = []
