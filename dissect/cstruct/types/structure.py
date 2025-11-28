@@ -639,9 +639,9 @@ def _make__init__(fields: list[str]) -> str:
 
 
 @_codegen
-def _make_setattr__init__(fields: list[str]) -> str:
+def _make_setattr__init__(fields: list[str]) ->str:
     field_args = ", ".join(f"{field} = None" for field in fields)
-    field_init = "\n".join(f" object.__setattr__(self, {name!r}, {name})" for name in fields)
+    field_init = "\n".join(f" object.__setattr__(self, '{name}', {name})" for name in fields)
 
     code = f"def __init__(self{', ' + field_args if field_args else ''}):\n"
     return code + (field_init or " pass")
