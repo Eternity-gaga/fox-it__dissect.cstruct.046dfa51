@@ -376,8 +376,21 @@ class Structure(BaseType, metaclass=StructureMetaType):
     def __bytes__(self) -> bytes:
         return self.dumps()
 
-    def __getitem__(self, item: str) -> Any:
-        return getattr(self, item)
+    def __getitem__(self, item: str) ->Any:
+        """Get a field value by name using dictionary-style access.
+    
+        Args:
+            item: The name of the field to get.
+    
+        Returns:
+            The value of the requested field.
+    
+        Raises:
+            KeyError: If the field doesn't exist in the structure.
+        """
+        if item not in self.__class__.fields:
+            raise KeyError(item)
+        return self._values[item]
 
     def __repr__(self) -> str:
         values = [
