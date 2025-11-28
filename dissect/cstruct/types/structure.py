@@ -517,15 +517,9 @@ class Union(Structure, metaclass=UnionMetaType):
         self._rebuild(attr)
 
     def _rebuild(self, attr: str) -> None:
-        if (cur_buf := getattr(self, "_buf", None)) is None:
-            cur_buf = b"\x00" * self.__class__.size
-
-        buf = io.BytesIO(cur_buf)
-        field = self.__class__.fields[attr]
-        if field.offset:
-            buf.seek(field.offset)
-        field.type._write(buf, getattr(self, attr))
-
+        """Update the underlying buffer after modifying a union field."""
+        buf = io.BytesIO()
+        self.__class__._write(buf, self)
         object.__setattr__(self, "_buf", buf.getvalue())
         self._update()
 
