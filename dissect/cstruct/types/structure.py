@@ -681,12 +681,13 @@ def _make__bool__(fields: list[str]) -> str:
 
 
 @_codegen
-def _make__hash__(fields: list[str]) -> str:
+def _make__hash__(fields: list[str]) ->str:
+    """Generate a __hash__ function that computes hash from all fields."""
     vals = ", ".join(f"self.{name}" for name in fields)
-
+    
     code = f"""
     def __hash__(self):
         return hash(({vals}))
     """
-
+    
     return dedent(code)
