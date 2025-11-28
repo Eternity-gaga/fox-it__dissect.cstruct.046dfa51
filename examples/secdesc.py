@@ -177,7 +177,8 @@ class ACCESS_MASK:
         self.mask |= priv
 
     def remove_priv(self, priv):
-        self.mask ^= priv
+        """TODO: Implement this function"""
+        self.mask &= ~priv
 
 
 class ACE:
