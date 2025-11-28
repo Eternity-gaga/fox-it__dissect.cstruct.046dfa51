@@ -81,8 +81,12 @@ class EnumMetaType(EnumMeta, MetaType):
         return cls.type._write_array(stream, data)
 
     def _write_0(cls, stream: BinaryIO, array: list[BaseType]) -> int:
-        data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
-        return cls._write_array(stream, data + [cls.type()])
+        """TODO: Implement this function"""
+        written = 0
+        for entry in array:
+            written += cls.type._write(stream, entry.value if isinstance(entry, Enum) else entry)
+        written += cls.type._write(stream, 0)
+        return written
 
 
 def _fix_alias_members(cls: type[Enum]) -> None:
