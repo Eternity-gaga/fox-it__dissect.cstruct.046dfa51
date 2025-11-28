@@ -26,8 +26,15 @@ class Pointer(int, BaseType):
     def __repr__(self) -> str:
         return f"<{self.type.__name__}* @ {self:#x}>"
 
-    def __str__(self) -> str:
-        return str(self.dereference())
+    def __str__(self) ->str:
+        """TODO: Implement this function"""
+        if self == 0:
+            return "NULL"
+        try:
+            value = self.dereference()
+            return str(value)
+        except Exception:
+            return f"<Pointer @ {self:#x}>"
 
     def __getattr__(self, attr: str) -> Any:
         return getattr(self.dereference(), attr)
@@ -44,7 +51,8 @@ class Pointer(int, BaseType):
     def __floordiv__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__floordiv__(self, other), self._stream, self._context)
 
-    def __mod__(self, other: int) -> Pointer:
+    def __mod__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__mod__(self, other), self._stream, self._context)
 
     def __pow__(self, other: int) -> Pointer:
