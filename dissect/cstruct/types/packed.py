@@ -39,22 +39,9 @@ class Packed(BaseType):
         return [cls.__new__(cls, value) for value in fmt.unpack(data)]
 
     @classmethod
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Packed:
-        result = []
-
-        fmt = _struct(cls.cs.endian, cls.packchar)
-        while True:
-            data = stream.read(cls.size)
-
-            if len(data) != cls.size:
-                raise EOFError(f"Read {len(data)} bytes, but expected {cls.size}")
-
-            if (value := fmt.unpack(data)[0]) == 0:
-                break
-
-            result.append(cls.__new__(cls, value))
-
-        return result
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->Packed:
+        """TODO: Implement this function"""
+        return cls.__new__(cls, 0)
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: Packed) -> int:
