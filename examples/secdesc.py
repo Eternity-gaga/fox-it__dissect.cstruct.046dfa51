@@ -90,11 +90,13 @@ class SecurityDescriptor:
 
 class LdapSid:
     def __init__(self, fh=None, in_obj=None):
-        if fh:
-            self.fh = fh
+        """TODO: Implement this function"""
+        if fh is not None:
             self.ldap_sid = c_secd.LDAP_SID(fh)
-        else:
+        elif in_obj is not None:
             self.ldap_sid = in_obj
+        else:
+            raise ValueError("Either fh or in_obj must be provided")
 
     def __repr__(self):
         authority = bytearray(self.ldap_sid.IdentifierAuthority.Value)[5]
