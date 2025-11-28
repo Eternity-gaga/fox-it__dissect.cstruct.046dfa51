@@ -73,7 +73,8 @@ class EnumMetaType(EnumMeta, MetaType):
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> list[Enum]:
         return list(map(cls, cls.type._read_0(stream, context)))
 
-    def _write(cls, stream: BinaryIO, data: Enum) -> int:
+    def _write(cls, stream: BinaryIO, data: Enum) ->int:
+        """TODO: Implement this function"""
         return cls.type._write(stream, data.value)
 
     def _write_array(cls, stream: BinaryIO, array: list[Enum]) -> int:
@@ -101,8 +102,6 @@ def _fix_alias_members(cls: type[Enum]) -> None:
             cls._member_names_.append(name)
             cls._member_map_[name] = new_member
             cls._value2member_map_[member.value] = new_member
-
-
 class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
     """Enum type supercharged with cstruct functionality.
 
@@ -126,63 +125,37 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
                 A, B=5, C
             };
     """
-
     if PY_311:
 
-        def __repr__(self) -> str:
-            # Use the IntFlag repr as a base since it handles unknown values the way we want it
-            # I.e. <Color: 255> instead of <Color.None: 255>
-            result = IntFlag.__repr__(self)
-            if not self.__class__.__name__:
-                # Deal with anonymous enums by stripping off the first bit
-                # I.e. <.RED: 1> -> <RED: 1>
-                result = f"<{result[2:]}"
-            return result
+        def __repr__(self) ->str:
+            return f"<{self.__class__.__name__}: {self.value}>"
 
-        def __str__(self) -> str:
-            # We differentiate with standard Python enums in that we use a more descriptive str representation
-            # Standard Python enums just use the integer value as str, we use EnumName.ValueName
-            # In case of anonymous enums, we just use the ValueName
-            # In case of unknown members, we use the integer value (in combination with the EnumName if there is one)
-            base = f"{self.__class__.__name__}." if self.__class__.__name__ else ""
-            value = self.name if self.name is not None else str(self.value)
-            return f"{base}{value}"
-
+        def __str__(self) ->str:
+            return f"{self.__class__.__name__}.{self.name}" if hasattr(self, 'name') else f"<{self.__class__.__name__}: {self.value}>"
     else:
 
-        def __repr__(self) -> str:
-            name = self.__class__.__name__
-            if self._name_ is not None:
-                if name:
-                    name += "."
-                name += self._name_
-            return f"<{name}: {self._value_!r}>"
+        def __repr__(self) ->str:
+            return f"<{self.__class__.__name__}: {self.value}>"
 
-        def __str__(self) -> str:
-            base = f"{self.__class__.__name__}." if self.__class__.__name__ else ""
-            value = self._name_ if self._name_ is not None else str(self._value_)
-            return f"{base}{value}"
+        def __str__(self) ->str:
+            return f"{self.__class__.__name__}.{self.name}" if hasattr(self, 'name') else f"<{self.__class__.__name__}: {self.value}>"
 
-    def __eq__(self, other: int | Enum) -> bool:
-        if isinstance(other, Enum) and other.__class__ is not self.__class__:
-            return False
-
-        # Python <= 3.10 compatibility
+    def __eq__(self, other: (int | Enum)) ->bool:
         if isinstance(other, Enum):
-            other = other.value
-
+            return self.value == other.value and type(self) == type(other)
         return self.value == other
 
-    def __ne__(self, value: int | Enum) -> bool:
+    def __ne__(self, value: (int | Enum)) ->bool:
         return not self.__eq__(value)
 
-    def __hash__(self) -> int:
-        return hash((self.__class__, self.name, self.value))
+    def __hash__(self) ->int:
+        return hash(self.value)
 
     @classmethod
-    def _missing_(cls, value: int) -> Enum:
-        # Emulate FlagBoundary.KEEP for enum (allow values other than the defined members)
+    def _missing_(cls, value: int) ->Enum:
         new_member = int.__new__(cls, value)
         new_member._name_ = None
+        new_member._value_ = value
+        return new_member
         new_member._value_ = value
         return new_member
