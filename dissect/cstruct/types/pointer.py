@@ -29,7 +29,8 @@ class Pointer(int, BaseType):
     def __str__(self) -> str:
         return str(self.dereference())
 
-    def __getattr__(self, attr: str) -> Any:
+    def __getattr__(self, attr: str) ->Any:
+        """TODO: Implement this function"""
         return getattr(self.dereference(), attr)
 
     def __add__(self, other: int) -> Pointer:
