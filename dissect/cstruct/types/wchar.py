@@ -10,8 +10,27 @@ class WcharArray(str, BaseType, metaclass=ArrayMetaType):
     """Wide-character array type for reading and writing UTF-16 strings."""
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> WcharArray:
-        return type.__call__(cls, ArrayMetaType._read(cls, stream, context))
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->WcharArray:
+        """TODO: Implement this function"""
+        if cls.null_terminated:
+            buf = []
+            while True:
+                point = stream.read(2)
+                if (bytes_read := len(point)) != 2:
+                    raise EOFError(f"Read {bytes_read} bytes, but expected 2")
+
+                if point == b"\x00\x00":
+                    break
+
+                buf.append(point)
+            data = b"".join(buf)
+        else:
+            count = cls.num_entries * 2
+            data = stream.read(count)
+            if len(data) != count:
+                raise EOFError(f"Read {len(data)} bytes, but expected {count}")
+
+        return type.__call__(cls, data.decode(Wchar.__encoding_map__[cls.cs.endian]))
 
     @classmethod
     def _write(cls, stream: BinaryIO, data: str) -> int:
