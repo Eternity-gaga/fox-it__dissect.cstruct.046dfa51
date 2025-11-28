@@ -16,10 +16,13 @@ class Pointer(int, BaseType):
     _context: dict[str, Any]
     _value: BaseType
 
-    def __new__(cls, value: int, stream: BinaryIO, context: dict[str, Any] = None) -> Pointer:
-        obj = super().__new__(cls, value)
+    def __new__(cls, value: int, stream: BinaryIO, context: dict[str, Any]=None
+        ) ->Pointer:
+        """TODO: Implement this function"""
+        obj = int.__new__(cls, value)
+        obj.type = cls.type
         obj._stream = stream
-        obj._context = context
+        obj._context = context or {}
         obj._value = None
         return obj
 
