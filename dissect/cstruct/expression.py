@@ -202,24 +202,20 @@ class Expression:
         return self.precedence_levels[o1] >= self.precedence_levels[o2]
 
     def evaluate_exp(self) -> None:
-        operator = self.stack.pop(-1)
-        res = 0
-
-        if len(self.queue) < 1:
-            raise ExpressionParserError("Invalid expression: not enough operands")
-
-        right = self.queue.pop(-1)
+        """Evaluate the top operator on the stack and push result to queue."""
+        operator = self.stack.pop()
+    
         if operator in self.unary_operators:
-            res = self.unary_operators[operator](right)
+            # Unary operator - pop one operand
+            operand = self.queue.pop()
+            result = self.unary_operators[operator](operand)
+            self.queue.append(result)
         else:
-            if len(self.queue) < 1:
-                raise ExpressionParserError("Invalid expression: not enough operands")
-
-            left = self.queue.pop(-1)
-            res = self.binary_operators[operator](left, right)
-
-        self.queue.append(res)
-
+            # Binary operator - pop two operands (note order is reversed)
+            right = self.queue.pop()
+            left = self.queue.pop()
+            result = self.binary_operators[operator](left, right)
+            self.queue.append(result)
     def is_number(self, token: str) -> bool:
         return token.isnumeric() or (len(token) > 2 and token[0] == "0" and token[1] in ("x", "X", "b", "B", "o", "O"))
 
