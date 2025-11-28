@@ -17,72 +17,61 @@ PY_312 = sys.version_info >= (3, 12, 0)
 class EnumMetaType(EnumMeta, MetaType):
     type: MetaType
 
-    def __call__(
-        cls,
-        value: cstruct | int | BinaryIO | bytes = None,
-        name: str | None = None,
-        type_: MetaType | None = None,
-        *args,
-        **kwargs,
-    ) -> EnumMetaType:
-        if name is None:
-            if value is None:
-                value = cls.type()
+    def __call__(cls, value: (cstruct | int | BinaryIO | bytes)=None, name: (str | None)=None, type_: (MetaType | None)=None, *args, **kwargs) -> EnumMetaType:
+        if value is None:
+            return super().__call__(0, *args, **kwargs)
+        
+        if isinstance(value, int):
+            return super().__call__(value, *args, **kwargs)
+        
+        if hasattr(value, 'read'):
+            return cls._read(value)
+        
+        if isinstance(value, bytes):
+            return cls._read_bytes(value)
+        
+        return super().__call__(value, *args, **kwargs)
 
-            if not isinstance(value, int):
-                # value is a parsable value
-                value = cls.type(value)
-
-            return super().__call__(value)
-
-        cs = value
-        if not issubclass(type_, int):
-            raise TypeError("Enum can only be created from int type")
-
-        enum_cls = super().__call__(name, *args, **kwargs)
-        enum_cls.cs = cs
-        enum_cls.type = type_
-        enum_cls.size = type_.size
-        enum_cls.dynamic = type_.dynamic
-        enum_cls.alignment = type_.alignment
-
-        _fix_alias_members(enum_cls)
-
-        return enum_cls
-
-    def __getitem__(cls, name: str | int) -> Enum | Array:
+    def __getitem__(cls, name: (str | int)) -> (Enum | Array):
         if isinstance(name, str):
             return super().__getitem__(name)
-        return MetaType.__getitem__(cls, name)
+        return Array(cls, name)
 
     __len__ = MetaType.__len__
-
+    
     if not PY_312:
-        # Backport __contains__ from CPython 3.12
         def __contains__(cls, value: Any) -> bool:
-            if isinstance(value, cls):
+            try:
+                cls(value)
                 return True
-            return value in cls._value2member_map_
+            except ValueError:
+                return False
 
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
-        return cls(cls.type._read(stream, context))
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) -> Enum:
+        value = cls.type._read(stream, context)
+        return cls(value)
 
-    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any] = None) -> list[Enum]:
-        return list(map(cls, cls.type._read_array(stream, count, context)))
+    def _read_array(cls, stream: BinaryIO, count: int, context: dict[str, Any]=None) -> list[Enum]:
+        return [cls._read(stream, context) for _ in range(count)]
 
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> list[Enum]:
-        return list(map(cls, cls.type._read_0(stream, context)))
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) -> list[Enum]:
+        result = []
+        while True:
+            value = cls._read(stream, context)
+            if value == 0:
+                break
+            result.append(value)
+        return result
 
     def _write(cls, stream: BinaryIO, data: Enum) -> int:
         return cls.type._write(stream, data.value)
 
     def _write_array(cls, stream: BinaryIO, array: list[Enum]) -> int:
-        data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
-        return cls.type._write_array(stream, data)
+        return sum(cls._write(stream, item) for item in array)
 
     def _write_0(cls, stream: BinaryIO, array: list[BaseType]) -> int:
-        data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
-        return cls._write_array(stream, data + [cls.type()])
+        written = sum(cls._write(stream, item) for item in array)
+        return written + cls._write(stream, cls(0))
 
 
 def _fix_alias_members(cls: type[Enum]) -> None:
