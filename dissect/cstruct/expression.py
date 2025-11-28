@@ -198,9 +198,9 @@ class Expression:
     def __repr__(self) -> str:
         return self.expression
 
-    def precedence(self, o1: str, o2: str) -> bool:
+    def precedence(self, o1: str, o2: str) ->bool:
+        """TODO: Implement this function"""
         return self.precedence_levels[o1] >= self.precedence_levels[o2]
-
     def evaluate_exp(self) -> None:
         operator = self.stack.pop(-1)
         res = 0
