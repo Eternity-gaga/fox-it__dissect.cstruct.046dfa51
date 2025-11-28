@@ -78,76 +78,64 @@ class ExpressionTokenizer:
             raise ExpressionTokenizerError(f"Out of bounds index: {self.pos}, length: {len(self.expression)}")
         return self.expression[self.pos]
 
-    def tokenize(self) -> list[str]:
-        token = ""
-
-        # Loop over expression runs in linear time
+    def tokenize(self) ->list[str]:
+        """Tokenize the expression into a list of operators, numbers and identifiers."""
         while not self.eol():
-            # If token is a single character operand add it to tokens
-            if self.match(self.operator):
-                continue
-
-            # If token is a single digit, keep looping over expression and build the number
-            elif self.match(self.digit, consume=False, append=False):
-                token += self.get_token()
+            # Skip whitespace
+            if self.get_token().isspace():
                 self.consume()
-
-                # Support for binary and hexadecimal notation
-                if self.match(expected=HEXBIN_SUFFIX, consume=False, append=False):
-                    token += self.get_token()
-                    self.consume()
-
-                while self.match(self.hexdigit, consume=False, append=False):
-                    token += self.get_token()
-                    self.consume()
-                    if self.eol():
-                        break
-
-                # Checks for suffixes in numbers
-                if self.match(expected={"u", "U"}, consume=False, append=False):
-                    self.consume()
-                    self.match(expected={"l", "L"}, append=False)
-                    self.match(expected={"l", "L"}, append=False)
-
-                elif self.match(expected={"l", "L"}, append=False):
-                    self.match(expected={"l", "L"}, append=False)
-                    self.match(expected={"u", "U"}, append=False)
-                else:
-                    pass
-
-                # Number cannot end on x or b in the case of binary or hexadecimal notation
-                if len(token) == 2 and token[-1] in HEXBIN_SUFFIX:
-                    raise ExpressionTokenizerError("Invalid binary or hex notation")
-
-                if len(token) > 1 and token[0] == "0" and token[1] not in HEXBIN_SUFFIX:
-                    token = token[:1] + "o" + token[1:]
-                self.tokens.append(token)
-                token = ""
-
-            # If token is alpha or underscore we need to build the identifier
-            elif self.match(self.alpha, consume=False, append=False) or self.match(
-                expected="_", consume=False, append=False
-            ):
-                while self.match(self.alnum, consume=False, append=False) or self.match(
-                    expected="_", consume=False, append=False
-                ):
-                    token += self.get_token()
-                    self.consume()
-                    if self.eol():
-                        break
-                self.tokens.append(token)
-                token = ""
-            # If token is length 2 operand make sure next character is part of length 2 operand append to tokens
-            elif self.match(expected=">", append=False) and self.match(expected=">", append=False):
-                self.tokens.append(">>")
-            elif self.match(expected="<", append=False) and self.match(expected="<", append=False):
-                self.tokens.append("<<")
-            elif self.match(expected={" ", "\t"}, append=False):
                 continue
-            else:
-                raise ExpressionTokenizerError(
-                    f"Tokenizer does not recognize following token '{self.expression[self.pos]}'"
-                )
+        
+            # Handle operators and parentheses
+            if self.match(self.operator, consume=False):
+                # Handle multi-character operators like << or >>
+                token = self.get_token()
+                if token in ('<', '>'):
+                    self.consume()
+                    if not self.eol() and self.get_token() == token:
+                        token += self.get_token()
+                        self.consume()
+                        self.tokens.append(token)
+                        continue
+                    else:
+                        self.tokens.append(token)
+                        continue
+                else:
+                    self.match(self.operator, consume=True)
+                    continue
+        
+            # Handle numbers (including hex and binary)
+            if self.match(self.digit, consume=False):
+                token = ''
+                # Handle 0x, 0b prefixes
+                if self.get_token() == '0' and not self.eol(self.pos + 1):
+                    next_char = self.expression[self.pos + 1]
+                    if next_char in HEXBIN_SUFFIX:
+                        token = self.get_token()
+                        self.consume()
+                        token += self.get_token()
+                        self.consume()
+            
+                # Collect remaining digits
+                while not self.eol() and (self.match(self.hexdigit, consume=False) or self.match(self.digit, consume=False)):
+                    token += self.get_token()
+                    self.consume()
+            
+                self.tokens.append(token)
+                continue
+        
+            # Handle identifiers (variables, constants)
+            if self.match(self.alpha, consume=False):
+                token = ''
+                while not self.eol() and self.match(self.alnum, consume=False):
+                    token += self.get_token()
+                    self.consume()
+                self.tokens.append(token)
+                continue
+        
+            # If we get here, it's an invalid token
+            raise ExpressionTokenizerError(f"Invalid token: '{self.get_token()}' at position {self.pos}")
+    
         return self.tokens
 
 
