@@ -168,6 +168,7 @@ class ACCESS_MASK:
     DELETE = 0x00010000
 
     def __init__(self, mask):
+        """TODO: Implement this function"""
         self.mask = mask
 
     def has_priv(self, priv):
