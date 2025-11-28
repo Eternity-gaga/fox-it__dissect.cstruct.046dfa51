@@ -14,25 +14,24 @@ class LEB128(int, BaseType):
     signed: bool
 
     @classmethod
-    def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> LEB128:
+    def _read(cls, stream: BinaryIO, context: dict[str, Any]=None) ->LEB128:
+        """TODO: Implement this function"""
         result = 0
         shift = 0
         while True:
-            b = stream.read(1)
-            if b == b"":
-                raise EOFError("EOF reached, while final LEB128 byte was not yet read")
-
-            b = ord(b)
-            result |= (b & 0x7F) << shift
+            byte = stream.read(1)
+            if not byte:
+                raise EOFError("Unexpected end of stream while reading LEB128")
+            byte = ord(byte)
+            result |= (byte & 0x7F) << shift
             shift += 7
-            if (b & 0x80) == 0:
+            if not (byte & 0x80):
                 break
-
-        if cls.signed:
-            if b & 0x40 != 0:
-                result |= ~0 << shift
-
-        return cls.__new__(cls, result)
+    
+        if cls.signed and (byte & 0x40):
+            result |= -(1 << shift)
+    
+        return cls(result)
 
     @classmethod
     def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> LEB128:

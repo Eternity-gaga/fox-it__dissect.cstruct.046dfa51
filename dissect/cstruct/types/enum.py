@@ -59,9 +59,12 @@ class EnumMetaType(EnumMeta, MetaType):
 
     if not PY_312:
         # Backport __contains__ from CPython 3.12
-        def __contains__(cls, value: Any) -> bool:
+        def __contains__(cls, value: Any) ->bool:
+            """TODO: Implement this function"""
             if isinstance(value, cls):
                 return True
+            if not isinstance(value, int):
+                return False
             return value in cls._value2member_map_
 
     def _read(cls, stream: BinaryIO, context: dict[str, Any] = None) -> Enum:
@@ -76,9 +79,10 @@ class EnumMetaType(EnumMeta, MetaType):
     def _write(cls, stream: BinaryIO, data: Enum) -> int:
         return cls.type._write(stream, data.value)
 
-    def _write_array(cls, stream: BinaryIO, array: list[Enum]) -> int:
-        data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
-        return cls.type._write_array(stream, data)
+    def _write_array(cls, stream: BinaryIO, array: list[Enum]) ->int:
+        """TODO: Implement this function"""
+        values = [enum.value for enum in array]
+        return cls.type._write_array(stream, values)
 
     def _write_0(cls, stream: BinaryIO, array: list[BaseType]) -> int:
         data = [entry.value if isinstance(entry, Enum) else entry for entry in array]
@@ -161,15 +165,13 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
         def __str__(self) -> str:
             base = f"{self.__class__.__name__}." if self.__class__.__name__ else ""
             value = self._name_ if self._name_ is not None else str(self._value_)
-            return f"{base}{value}"
-
-    def __eq__(self, other: int | Enum) -> bool:
-        if isinstance(other, Enum) and other.__class__ is not self.__class__:
-            return False
-
-        # Python <= 3.10 compatibility
-        if isinstance(other, Enum):
-            other = other.value
+    def __eq__(self, other: (int | Enum)) ->bool:
+        """TODO: Implement this function"""
+        if isinstance(other, self.__class__):
+            return self.value == other.value
+        elif isinstance(other, int):
+            return self.value == other
+        return False
 
         return self.value == other
 
