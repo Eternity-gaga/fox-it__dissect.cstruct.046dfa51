@@ -622,10 +622,15 @@ def _patch_setattr_args_and_attributes(func: FunctionType, fields: list[str], st
     )
 
 
-def _patch_attributes(func: FunctionType, fields: list[str], start: int = 0) -> FunctionType:
+def _patch_attributes(func: FunctionType, fields: list[str], start: int=0
+    ) ->FunctionType:
+    """TODO: Implement this function"""
     return type(func)(
-        func.__code__.replace(co_names=(*func.__code__.co_names[:start], *fields)),
+        func.__code__.replace(
+            co_names=(*func.__code__.co_names[:start], *fields),
+        ),
         func.__globals__,
+        argdefs=func.__defaults__,
     )
 
 
