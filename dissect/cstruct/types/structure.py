@@ -275,13 +275,21 @@ class StructureMetaType(MetaType):
         obj._values = result
         return obj
 
-    def _read_0(cls, stream: BinaryIO, context: dict[str, Any] = None) -> list[Structure]:
-        result = []
-
-        while obj := cls._read(stream, context):
-            result.append(obj)
-
-        return result
+    def _read_0(cls, stream: BinaryIO, context: dict[str, Any]=None) ->list[
+        Structure]:
+        """Read multiple structures from a stream until EOF is reached"""
+        results = []
+        while True:
+            try:
+                obj = cls._read(stream, context)
+                results.append(obj)
+            except EOFError:
+                break
+            except Exception as e:
+                if stream.tell() == len(stream.getbuffer()):
+                    break  # Reached end of stream
+                raise e
+        return results
 
     def _write(cls, stream: BinaryIO, data: Structure) -> int:
         bit_buffer = BitBuffer(stream, cls.cs.endian)
