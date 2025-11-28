@@ -17,16 +17,32 @@ from dissect.cstruct.types.pointer import Pointer
 class Field:
     """Structure field."""
 
-    def __init__(self, name: str, type_: MetaType, bits: int = None, offset: int = None):
+    def __init__(self, name: str, type_: MetaType, bits: int=None, offset: int=None):
+        """Initialize a structure field.
+
+        Args:
+            name: The name of the field.
+            type_: The type of the field.
+            bits: The number of bits for bit fields, or None for regular fields.
+            offset: The offset of the field in the structure, or None for automatic placement.
+        """
         self.name = name
         self.type = type_
         self.bits = bits
         self.offset = offset
-        self.alignment = type_.alignment or 1
+        self.alignment = type_.alignment if hasattr(type_, 'alignment') else 1
 
     def __repr__(self) -> str:
-        bits_str = f" : {self.bits}" if self.bits else ""
-        return f"<Field {self.name} {self.type.__name__}{bits_str}>"
+        """Return a string representation of the field."""
+        parts = [
+            f"name={self.name!r}",
+            f"type={self.type.__name__}",
+        ]
+        if self.bits is not None:
+            parts.append(f"bits={self.bits}")
+        if self.offset is not None:
+            parts.append(f"offset={self.offset}")
+        return f"Field({', '.join(parts)})"
 
 
 class StructureMetaType(MetaType):
