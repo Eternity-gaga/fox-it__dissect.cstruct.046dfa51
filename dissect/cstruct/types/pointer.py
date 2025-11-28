@@ -62,7 +62,8 @@ class Pointer(int, BaseType):
     def __xor__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__xor__(self, other), self._stream, self._context)
 
-    def __or__(self, other: int) -> Pointer:
+    def __or__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__or__(self, other), self._stream, self._context)
 
     @classmethod
