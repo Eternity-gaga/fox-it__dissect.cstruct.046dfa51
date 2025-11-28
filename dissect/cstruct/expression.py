@@ -149,157 +149,87 @@ class ExpressionTokenizer:
                     f"Tokenizer does not recognize following token '{self.expression[self.pos]}'"
                 )
         return self.tokens
-
-
 class Expression:
     """Expression parser for calculations in definitions."""
-
-    binary_operators = {
-        "|": lambda a, b: a | b,
-        "^": lambda a, b: a ^ b,
-        "&": lambda a, b: a & b,
-        "<<": lambda a, b: a << b,
-        ">>": lambda a, b: a >> b,
-        "+": lambda a, b: a + b,
-        "-": lambda a, b: a - b,
-        "*": lambda a, b: a * b,
-        "/": lambda a, b: a // b,
-        "%": lambda a, b: a % b,
-    }
-
-    unary_operators = {
-        "u": lambda a: -a,
-        "~": lambda a: ~a,
-    }
-
-    precedence_levels = {
-        "|": 0,
-        "^": 1,
-        "&": 2,
-        "<<": 3,
-        ">>": 3,
-        "+": 4,
-        "-": 4,
-        "*": 5,
-        "/": 5,
-        "%": 5,
-        "u": 6,
-        "~": 6,
-        "sizeof": 6,
-    }
+    binary_operators = {'|': lambda a, b: a | b, '^': lambda a, b: a ^ b,
+        '&': lambda a, b: a & b, '<<': lambda a, b: a << b, '>>': lambda a,
+        b: a >> b, '+': lambda a, b: a + b, '-': lambda a, b: a - b, '*': 
+        lambda a, b: a * b, '/': lambda a, b: a / b, '%': lambda a, b: a % b}
+    unary_operators = {'u': lambda a: -a, '~': lambda a: ~a}
+    precedence_levels = {'|': 0, '^': 1, '&': 2, '<<': 3, '>>': 3, '+': 4,
+        '-': 4, '*': 5, '/': 5, '%': 5, 'u': 6, '~': 6, 'sizeof': 6}
 
     def __init__(self, cstruct: cstruct, expression: str):
         self.cstruct = cstruct
         self.expression = expression
         self.tokens = ExpressionTokenizer(expression).tokenize()
-        self.stack = []
         self.queue = []
+        self.stack = []
+        self.evaluate_exp()
 
     def __repr__(self) -> str:
-        return self.expression
+        return f"<Expression {self.expression} = {self.queue[0]}>"
 
     def precedence(self, o1: str, o2: str) -> bool:
-        return self.precedence_levels[o1] >= self.precedence_levels[o2]
+        """Check if operator o1 has higher or equal precedence than o2."""
+        return self.precedence_levels.get(o1, -1) >= self.precedence_levels.get(o2, -1)
 
     def evaluate_exp(self) -> None:
-        operator = self.stack.pop(-1)
-        res = 0
+        """Evaluate the expression using the shunting-yard algorithm."""
+        for token in self.tokens:
+            if self.is_number(token):
+                self.queue.append(int(token, 0))
+            elif token in self.unary_operators:
+                self.stack.append(token)
+            elif token in self.binary_operators:
+                while (self.stack and self.stack[-1] != '(' and 
+                       self.precedence(self.stack[-1], token)):
+                    self.queue.append(self.stack.pop())
+                self.stack.append(token)
+            elif token == '(':
+                self.stack.append(token)
+            elif token == ')':
+                while self.stack and self.stack[-1] != '(':
+                    self.queue.append(self.stack.pop())
+                if not self.stack:
+                    raise ExpressionParserError("Mismatched parentheses")
+                self.stack.pop()  # Remove the '('
+        
+        while self.stack:
+            op = self.stack.pop()
+            if op == '(':
+                raise ExpressionParserError("Mismatched parentheses")
+            self.queue.append(op)
 
-        if len(self.queue) < 1:
-            raise ExpressionParserError("Invalid expression: not enough operands")
-
-        right = self.queue.pop(-1)
-        if operator in self.unary_operators:
-            res = self.unary_operators[operator](right)
-        else:
-            if len(self.queue) < 1:
-                raise ExpressionParserError("Invalid expression: not enough operands")
-
-            left = self.queue.pop(-1)
-            res = self.binary_operators[operator](left, right)
-
-        self.queue.append(res)
+        # Evaluate the RPN expression
+        eval_stack = []
+        for token in self.queue:
+            if isinstance(token, int):
+                eval_stack.append(token)
+            elif token in self.unary_operators:
+                if not eval_stack:
+                    raise ExpressionParserError("Not enough operands")
+                a = eval_stack.pop()
+                eval_stack.append(self.unary_operators[token](a))
+            elif token in self.binary_operators:
+                if len(eval_stack) < 2:
+                    raise ExpressionParserError("Not enough operands")
+                b = eval_stack.pop()
+                a = eval_stack.pop()
+                eval_stack.append(self.binary_operators[token](a, b))
+        
+        self.queue = eval_stack
 
     def is_number(self, token: str) -> bool:
-        return token.isnumeric() or (len(token) > 2 and token[0] == "0" and token[1] in ("x", "X", "b", "B", "o", "O"))
-
-    def evaluate(self, context: dict[str, int] | None = None) -> int:
-        """Evaluates an expression using a Shunting-Yard implementation."""
-
-        self.stack = []
-        self.queue = []
-        operators = set(self.binary_operators.keys()) | set(self.unary_operators.keys())
-
-        context = context or {}
-        tmp_expression = self.tokens
-
-        # Unary minus tokens; we change the semantic of '-' depending on the previous token
-        for i in range(len(self.tokens)):
-            if self.tokens[i] == "-":
-                if i == 0:
-                    self.tokens[i] = "u"
-                    continue
-                if self.tokens[i - 1] in operators or self.tokens[i - 1] == "u" or self.tokens[i - 1] == "(":
-                    self.tokens[i] = "u"
-                    continue
-
-        i = 0
-        while i < len(tmp_expression):
-            current_token = tmp_expression[i]
-            if self.is_number(current_token):
-                self.queue.append(int(current_token, 0))
-            elif current_token in context:
-                self.queue.append(int(context[current_token]))
-            elif current_token in self.cstruct.consts:
-                self.queue.append(int(self.cstruct.consts[current_token]))
-            elif current_token in self.unary_operators:
-                self.stack.append(current_token)
-            elif current_token == "sizeof":
-                if len(tmp_expression) < i + 3 or (tmp_expression[i + 1] != "(" or tmp_expression[i + 3] != ")"):
-                    raise ExpressionParserError("Invalid sizeof operation")
-                self.queue.append(len(self.cstruct.resolve(tmp_expression[i + 2])))
-                i += 3
-            elif current_token in operators:
-                while (
-                    len(self.stack) != 0 and self.stack[-1] != "(" and (self.precedence(self.stack[-1], current_token))
-                ):
-                    self.evaluate_exp()
-                self.stack.append(current_token)
-            elif current_token == "(":
-                if i > 0:
-                    previous_token = tmp_expression[i - 1]
-                    if self.is_number(previous_token):
-                        raise ExpressionParserError(
-                            f"Parser expected sizeof or an arethmethic operator instead got: '{previous_token}'"
-                        )
-
-                self.stack.append(current_token)
-            elif current_token == ")":
-                if i > 0:
-                    previous_token = tmp_expression[i - 1]
-                    if previous_token == "(":
-                        raise ExpressionParserError(
-                            f"Parser expected an expression, instead received empty parenthesis. Index: {i}"
-                        )
-
-                if len(self.stack) == 0:
-                    raise ExpressionParserError("Invalid expression")
-
-                while self.stack[-1] != "(":
-                    self.evaluate_exp()
-
-                self.stack.pop(-1)
-            else:
-                raise ExpressionParserError(f"Unmatched token: '{current_token}'")
-            i += 1
-
-        while len(self.stack) != 0:
-            if self.stack[-1] == "(":
-                raise ExpressionParserError("Invalid expression")
-
-            self.evaluate_exp()
-
-        if len(self.queue) != 1:
-            raise ExpressionParserError("Invalid expression")
+        """Check if token is a valid number (decimal, hex, binary, octal)."""
+        if token.startswith('0x') or token.startswith('0X'):
+            return all(c in string.hexdigits for c in token[2:])
+        elif token.startswith('0b') or token.startswith('0B'):
+            return all(c in '01' for c in token[2:])
+        elif token.startswith('0o') or token.startswith('0O'):
+            return all(c in '01234567' for c in token[2:])
+        elif token.startswith('0'):
+            return all(c in '01234567' for c in token[1:])
+        return token.isdigit()
 
         return self.queue[0]
