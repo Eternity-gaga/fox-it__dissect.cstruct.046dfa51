@@ -35,7 +35,8 @@ class Pointer(int, BaseType):
     def __add__(self, other: int) -> Pointer:
         return type.__call__(self.__class__, int.__add__(self, other), self._stream, self._context)
 
-    def __sub__(self, other: int) -> Pointer:
+    def __sub__(self, other: int) ->Pointer:
+        """TODO: Implement this function"""
         return type.__call__(self.__class__, int.__sub__(self, other), self._stream, self._context)
 
     def __mul__(self, other: int) -> Pointer:
