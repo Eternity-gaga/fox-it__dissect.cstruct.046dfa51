@@ -8,7 +8,8 @@ from dissect.cstruct.types.base import EOF, BaseType
 
 
 @lru_cache(1024)
-def _struct(endian: str, packchar: str) -> Struct:
+def _struct(endian: str, packchar: str) ->Struct:
+    """TODO: Implement this function"""
     return Struct(f"{endian}{packchar}")
 
 
